@@ -1,0 +1,1976 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>نظام إدارة متطلبات عميل أجاردون - CRM Prototype</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Font Awesome for crisp icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <!-- Google Fonts: Cairo for crisp Arabic UI -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Cairo', 'sans-serif'],
+          },
+          colors: {
+            coral: {
+              DEFAULT: '#f06c44',
+              50: '#fff4f0',
+              100: '#ffe5dc',
+              500: '#f06c44',
+              600: '#de552c',
+              700: '#bd411d',
+            },
+            sidebar: {
+              DEFAULT: '#2f353a',
+              dark: '#252a2e',
+              hover: '#3a4248',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      font-family: 'Cairo', sans-serif;
+      background-color: #f3f5f8;
+      color: #1f2937;
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    .nav-item.active {
+      background: linear-gradient(90deg, rgba(240,108,68,0.18) 0%, rgba(240,108,68,0.06) 100%);
+      color: #ffffff;
+      border-right: 4px solid #f06c44;
+    }
+    .modal-backdrop {
+      background-color: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(2px);
+    }
+    .fade-in {
+      animation: fadeIn 0.22s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .whatsapp-bg {
+      background-color: #e5ddd5;
+      background-image: radial-gradient(rgba(0,0,0,0.04) 1px, transparent 1px);
+      background-size: 16px 16px;
+    }
+    .toast-enter {
+      animation: slideInToast 0.3s ease-out;
+    }
+    @keyframes slideInToast {
+      from { opacity: 0; transform: translateY(-16px) scale(0.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+  </style>
+</head>
+<body class="overflow-x-hidden antialiased">
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed top-4 left-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-2"></div>
+
+  <!-- Main App Wrapper -->
+  <div class="flex min-h-screen w-full relative">
+
+    <!-- Mobile Sidebar Overlay -->
+    <div id="sidebar-overlay" onclick="toggleSidebar()" class="fixed inset-0 bg-black/50 z-30 hidden lg:hidden"></div>
+
+    <!-- Right Sidebar (RTL Navigation) -->
+    <aside id="sidebar" class="fixed lg:sticky top-0 right-0 z-40 h-screen w-64 bg-sidebar text-gray-300 flex flex-col transition-transform duration-200 translate-x-full lg:translate-x-0 shrink-0 shadow-xl">
+      <!-- Brand / Logo Area -->
+      <div class="h-16 bg-sidebar-dark flex items-center justify-between px-4 border-b border-white/10">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-lg bg-coral flex items-center justify-center text-white shadow-md">
+            <i class="fa-solid fa-leaf text-lg"></i>
+          </div>
+          <div class="leading-tight">
+            <div class="text-white font-bold text-sm tracking-wide">أجاردون CRM</div>
+            <div class="text-[11px] text-gray-400">نموذج المتطلبات التفاعلي</div>
+          </div>
+        </div>
+        <button onclick="toggleSidebar()" class="lg:hidden text-gray-400 hover:text-white p-1">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <!-- Quick Search inside Sidebar -->
+      <div class="p-3 border-b border-white/5">
+        <div class="relative">
+          <input type="text" placeholder="بحث سريع..." class="w-full bg-sidebar-dark text-gray-200 placeholder-gray-500 text-xs rounded-lg py-2 pr-8 pl-3 border border-white/10 focus:outline-none focus:border-coral" />
+          <i class="fa-solid fa-magnifying-glass text-gray-500 text-xs absolute right-3 top-2.5"></i>
+        </div>
+      </div>
+
+      <!-- Navigation Links -->
+      <nav class="flex-1 overflow-y-auto py-3 space-y-1 text-sm font-medium">
+        <div class="px-4 py-1.5 text-[11px] font-bold text-gray-500 uppercase tracking-wider">القائمة الرئيسية</div>
+
+        <button onclick="navigate('dashboard')" data-view="dashboard" class="nav-item active w-full flex items-center gap-3 px-4 py-3 text-right hover:bg-sidebar-hover hover:text-white transition">
+          <i class="fa-solid fa-gauge-high w-5 text-center text-coral"></i>
+          <span>لوحة التحكم</span>
+        </button>
+
+        <button onclick="navigate('tasks')" data-view="tasks" class="nav-item w-full flex items-center justify-between px-4 py-3 text-right hover:bg-sidebar-hover hover:text-white transition">
+          <span class="flex items-center gap-3">
+            <i class="fa-solid fa-list-check w-5 text-center"></i>
+            <span>المهام والـ HR KPIs</span>
+          </span>
+          <span id="badge-tasks" class="text-[11px] bg-coral text-white px-2 py-0.5 rounded-full font-bold">5</span>
+        </button>
+
+        <button onclick="navigate('workflows')" data-view="workflows" class="nav-item w-full flex items-center justify-between px-4 py-3 text-right hover:bg-sidebar-hover hover:text-white transition">
+          <span class="flex items-center gap-3">
+            <i class="fa-solid fa-diagram-project w-5 text-center"></i>
+            <span>العمليات (Workflow)</span>
+          </span>
+          <span class="text-[11px] bg-white/10 text-gray-200 px-2 py-0.5 rounded-full">2 مسار</span>
+        </button>
+
+        <button onclick="navigate('treasury')" data-view="treasury" class="nav-item w-full flex items-center justify-between px-4 py-3 text-right hover:bg-sidebar-hover hover:text-white transition">
+          <span class="flex items-center gap-3">
+            <i class="fa-solid fa-money-check-dollar w-5 text-center"></i>
+            <span>الخزنة وسندات الصرف</span>
+          </span>
+          <span id="badge-pending-pay" class="text-[11px] bg-amber-500 text-white px-2 py-0.5 rounded-full font-bold">2</span>
+        </button>
+
+        <div class="px-4 pt-4 pb-1.5 text-[11px] font-bold text-gray-500 uppercase tracking-wider">المتابعة الميدانية والتقارير</div>
+
+        <button onclick="navigate('visits')" data-view="visits" class="nav-item w-full flex items-center gap-3 px-4 py-3 text-right hover:bg-sidebar-hover hover:text-white transition">
+          <i class="fa-solid fa-map-location-dot w-5 text-center"></i>
+          <span>الزيارات الميدانية (GPS)</span>
+        </button>
+
+        <button onclick="navigate('whatsapp')" data-view="whatsapp" class="nav-item w-full flex items-center justify-between px-4 py-3 text-right hover:bg-sidebar-hover hover:text-white transition">
+          <span class="flex items-center gap-3">
+            <i class="fa-brands fa-whatsapp w-5 text-center text-emerald-400"></i>
+            <span>تقارير واتساب اليومية</span>
+          </span>
+          <span id="badge-wa-queue" class="text-[11px] bg-emerald-600 text-white px-2 py-0.5 rounded-full font-bold">4</span>
+        </button>
+      </nav>
+
+      <!-- Sidebar Footer -->
+      <div class="p-3 bg-sidebar-dark border-t border-white/10 text-xs text-gray-400">
+        <div class="flex items-center justify-between">
+          <span class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            حالة النظام: متصل
+          </span>
+          <span class="text-[10px] text-gray-500">v1.0 Prototype</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <div class="flex-1 flex flex-col min-w-0">
+
+      <!-- Top Header Bar (Matches reference coral header vibe) -->
+      <header class="h-16 bg-coral text-white shadow-md flex items-center justify-between px-4 lg:px-6 sticky top-0 z-20">
+        <div class="flex items-center gap-3">
+          <button onclick="toggleSidebar()" class="lg:hidden p-2 rounded-lg hover:bg-white/15">
+            <i class="fa-solid fa-bars text-lg"></i>
+          </button>
+          <div>
+            <h1 id="header-title" class="text-base sm:text-lg font-bold leading-tight">لوحة التحكم التنفيذية</h1>
+            <p class="text-[11px] text-white/85 hidden sm:block">متطلبات عميل أجاردون في الـ CRM — قطاع المبيدات والأسمدة</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 sm:gap-3">
+          <button onclick="navigate('treasury')" title="طلبات صرف بانتظار المالية" class="relative p-2 rounded-lg hover:bg-white/15 transition">
+            <i class="fa-solid fa-bell text-base"></i>
+            <span id="top-notif-dot" class="absolute top-1 left-1 w-2 h-2 rounded-full bg-amber-300"></span>
+          </button>
+          <span class="hidden md:inline-flex items-center gap-1.5 bg-white/15 px-3 py-1.5 rounded-lg text-xs font-semibold">
+            <i class="fa-solid fa-globe"></i> العربية
+          </span>
+          <div class="flex items-center gap-2 bg-white/20 pl-3 pr-1.5 py-1 rounded-full">
+            <div class="w-7 h-7 rounded-full bg-white text-coral font-bold text-xs flex items-center justify-center">م.إ</div>
+            <span class="text-xs font-bold hidden sm:inline">مدير النظام</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- Scrollable View Content -->
+      <main class="flex-1 p-4 lg:p-6 max-w-7xl w-full mx-auto space-y-6">
+
+        <!-- ========================================= -->
+        <!-- VIEW 1: DASHBOARD                         -->
+        <!-- ========================================= -->
+        <section id="view-dashboard" class="view-section fade-in space-y-6">
+          <!-- KPI Stat Cards -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4">
+            <div onclick="navigate('tasks')" class="bg-white rounded-xl p-4 shadow-sm border border-gray-100 hover:shadow-md hover:border-coral/40 transition cursor-pointer">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-semibold text-gray-500">إجمالي المهام</span>
+                <span class="w-8 h-8 rounded-lg bg-coral-50 text-coral flex items-center justify-center"><i class="fa-solid fa-list-check"></i></span>
+              </div>
+              <div id="dash-total-tasks" class="text-2xl font-extrabold text-gray-800">5</div>
+              <div class="text-[11px] text-amber-600 mt-1 font-medium"><span id="dash-awaiting-close">2</span> بانتظار اعتماد المدير</div>
+            </div>
+
+            <div onclick="navigate('workflows')" class="bg-white rounded-xl p-4 shadow-sm border border-gray-100 hover:shadow-md hover:border-coral/40 transition cursor-pointer">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-semibold text-gray-500">العمليات النشطة</span>
+                <span class="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center"><i class="fa-solid fa-diagram-project"></i></span>
+              </div>
+              <div class="text-2xl font-extrabold text-gray-800">12</div>
+              <div class="text-[11px] text-gray-500 mt-1">8 مبيدات • 4 أسمدة</div>
+            </div>
+
+            <div onclick="navigate('treasury')" class="bg-white rounded-xl p-4 shadow-sm border border-gray-100 hover:shadow-md hover:border-coral/40 transition cursor-pointer">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-semibold text-gray-500">تكاليف التسجيل الحكومي</span>
+                <span class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center"><i class="fa-solid fa-coins"></i></span>
+              </div>
+              <div id="dash-total-cost" class="text-xl font-extrabold text-gray-800">248,500 ج.م</div>
+              <div class="text-[11px] text-emerald-600 mt-1 font-medium">ملفات ممتدة (+3 سنوات)</div>
+            </div>
+
+            <div onclick="navigate('visits')" class="bg-white rounded-xl p-4 shadow-sm border border-gray-100 hover:shadow-md hover:border-coral/40 transition cursor-pointer">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-semibold text-gray-500">زيارات المهندسين</span>
+                <span class="w-8 h-8 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center"><i class="fa-solid fa-map-location-dot"></i></span>
+              </div>
+              <div id="dash-visits-count" class="text-2xl font-extrabold text-gray-800">6</div>
+              <div class="text-[11px] text-purple-600 mt-1 font-medium"><span id="dash-visits-active">1</span> قيد التنفيذ الآن (GPS)</div>
+            </div>
+
+            <div onclick="navigate('whatsapp')" class="bg-white rounded-xl p-4 shadow-sm border border-gray-100 hover:shadow-md hover:border-emerald-400 transition cursor-pointer">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-semibold text-gray-500">رسائل واتساب اليومية</span>
+                <span class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center"><i class="fa-brands fa-whatsapp text-base"></i></span>
+              </div>
+              <div id="dash-wa-total" class="text-2xl font-extrabold text-gray-800">4</div>
+              <div class="text-[11px] text-gray-500 mt-1">رسالة مستقلة لكل مهندس</div>
+            </div>
+          </div>
+
+          <!-- Charts / Progress Bars Row -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- Workflow & Tasks Distribution -->
+            <div class="lg:col-span-2 bg-white rounded-xl p-5 shadow-sm border border-gray-100">
+              <div class="flex items-center justify-between mb-4">
+                <h2 class="font-bold text-gray-800 flex items-center gap-2">
+                  <i class="fa-solid fa-chart-bar text-coral"></i>
+                  توزيع العمليات حسب المرحلة (مسار المبيدات)
+                </h2>
+                <span class="text-xs bg-coral-50 text-coral px-2.5 py-1 rounded-full font-semibold">تحديث حي</span>
+              </div>
+
+              <div class="space-y-4">
+                <div>
+                  <div class="flex justify-between text-xs font-semibold mb-1.5">
+                    <span>التطوير وتجهيز المواد الفعالة</span>
+                    <span class="text-amber-600">3 عمليات (25%)</span>
+                  </div>
+                  <div class="w-full h-3 bg-gray-100 rounded-full overflow-hidden">
+                    <div class="h-full bg-amber-400 rounded-full" style="width: 25%"></div>
+                  </div>
+                </div>
+                <div>
+                  <div class="flex justify-between text-xs font-semibold mb-1.5">
+                    <span>قسم التسجيل (العينات والموردين)</span>
+                    <span class="text-red-600">4 عمليات (33%)</span>
+                  </div>
+                  <div class="w-full h-3 bg-gray-100 rounded-full overflow-hidden">
+                    <div class="h-full bg-coral rounded-full" style="width: 33%"></div>
+                  </div>
+                </div>
+                <div>
+                  <div class="flex justify-between text-xs font-semibold mb-1.5">
+                    <span>الشؤون القانونية والاعتمادات</span>
+                    <span class="text-blue-600">2 عملية (17%)</span>
+                  </div>
+                  <div class="w-full h-3 bg-gray-100 rounded-full overflow-hidden">
+                    <div class="h-full bg-blue-500 rounded-full" style="width: 17%"></div>
+                  </div>
+                </div>
+                <div>
+                  <div class="flex justify-between text-xs font-semibold mb-1.5">
+                    <span>التسجيل في وزارة الزراعة والصحة</span>
+                    <span class="text-purple-600">2 عملية (17%)</span>
+                  </div>
+                  <div class="w-full h-3 bg-gray-100 rounded-full overflow-hidden">
+                    <div class="h-full bg-purple-500 rounded-full" style="width: 17%"></div>
+                  </div>
+                </div>
+                <div>
+                  <div class="flex justify-between text-xs font-semibold mb-1.5">
+                    <span>المتابعات الحكومية طويلة المدى</span>
+                    <span class="text-emerald-600">1 عملية (8%)</span>
+                  </div>
+                  <div class="w-full h-3 bg-gray-100 rounded-full overflow-hidden">
+                    <div class="h-full bg-emerald-500 rounded-full" style="width: 8%"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Team KPI Snapshot -->
+            <div class="bg-white rounded-xl p-5 shadow-sm border border-gray-100">
+              <div class="flex items-center justify-between mb-4">
+                <h2 class="font-bold text-gray-800 flex items-center gap-2">
+                  <i class="fa-solid fa-award text-coral"></i>
+                  مؤشرات الـ KPI للفريق
+                </h2>
+                <button onclick="navigate('tasks'); switchTaskSubTab('hr');" class="text-xs text-coral hover:underline font-semibold">شاشة HR</button>
+              </div>
+              <div id="dash-kpi-list" class="space-y-3.5">
+                <!-- Populated by JS -->
+              </div>
+            </div>
+          </div>
+
+          <!-- Recent Financial & Activity Alerts -->
+          <div class="bg-white rounded-xl p-5 shadow-sm border border-gray-100">
+            <div class="flex items-center justify-between mb-4">
+              <h2 class="font-bold text-gray-800 flex items-center gap-2">
+                <i class="fa-solid fa-clock-rotate-left text-coral"></i>
+                آخر التنبيهات وحركات الصرف المعتمدة
+              </h2>
+              <button onclick="navigate('treasury')" class="text-xs bg-gray-100 hover:bg-gray-200 text-gray-700 px-3 py-1.5 rounded-lg font-semibold transition">الذهاب للخزنة</button>
+            </div>
+            <div id="dash-activity-feed" class="divide-y divide-gray-100 text-sm">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+        </section>
+
+        <!-- ========================================= -->
+        <!-- VIEW 2: TASKS & HR KPIs                   -->
+        <!-- ========================================= -->
+        <section id="view-tasks" class="view-section hidden fade-in space-y-5">
+          <!-- Sub-navigation for Tasks / KPI Settings / HR Read-Only -->
+          <div class="bg-white rounded-xl p-2 shadow-sm border border-gray-100 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap gap-1.5">
+              <button onclick="switchTaskSubTab('list')" id="tab-task-list" class="task-subtab px-4 py-2 rounded-lg text-sm font-bold bg-coral text-white transition">
+                <i class="fa-solid fa-table-list ml-1.5"></i> جدول المهام
+              </button>
+              <button onclick="switchTaskSubTab('kpi-settings')" id="tab-task-kpi" class="task-subtab px-4 py-2 rounded-lg text-sm font-semibold text-gray-600 hover:bg-gray-100 transition">
+                <i class="fa-solid fa-sliders ml-1.5"></i> إعدادات بنود وأوزان الـ KPI
+              </button>
+              <button onclick="switchTaskSubTab('hr')" id="tab-task-hr" class="task-subtab px-4 py-2 rounded-lg text-sm font-semibold text-gray-600 hover:bg-gray-100 transition">
+                <i class="fa-solid fa-user-shield ml-1.5"></i> شاشة الـ HR (للقراءة فقط)
+              </button>
+            </div>
+            <button onclick="openNewTaskModal()" class="bg-coral hover:bg-coral-600 text-white px-4 py-2 rounded-lg text-sm font-bold shadow-sm transition flex items-center gap-1.5">
+              <i class="fa-solid fa-plus"></i> مهمة جديدة
+            </button>
+          </div>
+
+          <!-- Sub-view 2A: Task List -->
+          <div id="subview-task-list" class="space-y-4">
+            <!-- Filters Bar -->
+            <div class="bg-white rounded-xl p-4 shadow-sm border border-gray-100 space-y-3">
+              <div class="flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
+                <div class="relative flex-1 max-w-md">
+                  <input id="task-search" oninput="renderTasks()" type="text" placeholder="ابحث باسم المهمة أو العميل أو الرقم..." class="w-full border border-gray-200 rounded-lg py-2 pr-9 pl-3 text-sm focus:outline-none focus:border-coral" />
+                  <i class="fa-solid fa-magnifying-glass text-gray-400 absolute right-3 top-3 text-sm"></i>
+                </div>
+                <div class="flex items-center gap-2 text-xs font-bold">
+                  <button onclick="setTaskAssignFilter('all')" data-af="all" class="af-btn px-3 py-2 rounded-full bg-coral text-white border border-coral">الكل</button>
+                  <button onclick="setTaskAssignFilter('assigned')" data-af="assigned" class="af-btn px-3 py-2 rounded-full bg-white text-gray-600 border border-gray-200 hover:bg-gray-50">مسند</button>
+                  <button onclick="setTaskAssignFilter('unassigned')" data-af="unassigned" class="af-btn px-3 py-2 rounded-full bg-white text-gray-600 border border-gray-200 hover:bg-gray-50">غير مسند</button>
+                </div>
+              </div>
+
+              <!-- Status Tabs -->
+              <div class="flex flex-wrap gap-2 pt-2 border-t border-gray-100 text-xs font-bold">
+                <button onclick="setTaskStatusFilter('الكل')" data-sf="الكل" class="sf-btn px-3.5 py-2 rounded-lg border-2 border-coral bg-coral-50 text-coral">الكل</button>
+                <button onclick="setTaskStatusFilter('جديد')" data-sf="جديد" class="sf-btn px-3.5 py-2 rounded-lg border border-gray-200 bg-white text-gray-600 hover:bg-gray-50">جديد</button>
+                <button onclick="setTaskStatusFilter('قيد الانتظار')" data-sf="قيد الانتظار" class="sf-btn px-3.5 py-2 rounded-lg border border-gray-200 bg-white text-amber-600 hover:bg-amber-50">قيد الانتظار</button>
+                <button onclick="setTaskStatusFilter('قيد العمل')" data-sf="قيد العمل" class="sf-btn px-3.5 py-2 rounded-lg border border-gray-200 bg-white text-blue-600 hover:bg-blue-50">قيد العمل</button>
+                <button onclick="setTaskStatusFilter('مكتمل')" data-sf="مكتمل" class="sf-btn px-3.5 py-2 rounded-lg border border-gray-200 bg-white text-emerald-600 hover:bg-emerald-50">مكتمل (ينتظر اعتماد)</button>
+                <button onclick="setTaskStatusFilter('مغلقة')" data-sf="مغلقة" class="sf-btn px-3.5 py-2 rounded-lg border border-gray-200 bg-white text-rose-600 hover:bg-rose-50">مغلقة (مرحل للـ KPI)</button>
+              </div>
+            </div>
+
+            <!-- Tasks Table -->
+            <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+              <div class="overflow-x-auto">
+                <table class="w-full text-right text-sm">
+                  <thead class="bg-gray-50 text-gray-600 text-xs font-bold border-b border-gray-200">
+                    <tr>
+                      <th class="py-3.5 px-4">#</th>
+                      <th class="py-3.5 px-4">الموضوع والمؤشرات</th>
+                      <th class="py-3.5 px-4 text-center">الوزن النسبي</th>
+                      <th class="py-3.5 px-4 text-center">الحالة</th>
+                      <th class="py-3.5 px-4">المستخدمين المسند إليهم</th>
+                      <th class="py-3.5 px-4">الموعد النهائي</th>
+                      <th class="py-3.5 px-4 text-center">الإجراءات</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tasks-table-body" class="divide-y divide-gray-100">
+                    <!-- Populated by JS -->
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- Sub-view 2B: KPI Criteria Settings -->
+          <div id="subview-kpi-settings" class="hidden space-y-4">
+            <div class="bg-white rounded-xl p-6 shadow-sm border border-gray-100 max-w-3xl">
+              <div class="flex items-start justify-between mb-5">
+                <div>
+                  <h3 class="text-lg font-bold text-gray-800">إعدادات بنود وأوزان الـ KPI</h3>
+                  <p class="text-xs text-gray-500 mt-1">حدد معايير تقييم المهام للموظفين بحيث يكون المجموع الكلي <strong>100%</strong>، واختر دورية التقييم للترحيل إلى الموارد البشرية.</p>
+                </div>
+                <span id="kpi-total-badge" class="px-3 py-1.5 rounded-full text-sm font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200">المجموع: 100%</span>
+              </div>
+
+              <div class="space-y-4">
+                <div>
+                  <label class="flex justify-between text-sm font-bold text-gray-700 mb-1.5">
+                    <span><i class="fa-regular fa-clock text-coral ml-1"></i> الالتزام بالوقت والموعد النهائي</span>
+                    <span id="val-kpi-time" class="text-coral">40%</span>
+                  </label>
+                  <input id="input-kpi-time" type="range" min="0" max="100" value="40" oninput="updateKpiSliders()" class="w-full accent-coral cursor-pointer" />
+                </div>
+
+                <div>
+                  <label class="flex justify-between text-sm font-bold text-gray-700 mb-1.5">
+                    <span><i class="fa-solid fa-star text-coral ml-1"></i> جودة التنفيذ واعتماد المدير</span>
+                    <span id="val-kpi-quality" class="text-coral">40%</span>
+                  </label>
+                  <input id="input-kpi-quality" type="range" min="0" max="100" value="40" oninput="updateKpiSliders()" class="w-full accent-coral cursor-pointer" />
+                </div>
+
+                <div>
+                  <label class="flex justify-between text-sm font-bold text-gray-700 mb-1.5">
+                    <span><i class="fa-solid fa-list-ol text-coral ml-1"></i> إنجاز المهام الفرعية والوثائق المطلوبة</span>
+                    <span id="val-kpi-subtasks" class="text-coral">20%</span>
+                  </label>
+                  <input id="input-kpi-subtasks" type="range" min="0" max="100" value="20" oninput="updateKpiSliders()" class="w-full accent-coral cursor-pointer" />
+                </div>
+
+                <div class="pt-4 border-t border-gray-100">
+                  <label class="block text-sm font-bold text-gray-700 mb-2">دورية التقييم والترحيل للـ HR</label>
+                  <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <label class="flex items-center gap-2 p-3 border rounded-xl cursor-pointer hover:bg-gray-50">
+                      <input type="radio" name="kpi-period" value="ربع سنوي" checked class="accent-coral" />
+                      <span class="text-sm font-semibold">ربع سنوي (Q1-Q4)</span>
+                    </label>
+                    <label class="flex items-center gap-2 p-3 border rounded-xl cursor-pointer hover:bg-gray-50">
+                      <input type="radio" name="kpi-period" value="نصف سنوي" class="accent-coral" />
+                      <span class="text-sm font-semibold">نصف سنوي</span>
+                    </label>
+                    <label class="flex items-center gap-2 p-3 border rounded-xl cursor-pointer hover:bg-gray-50">
+                      <input type="radio" name="kpi-period" value="سنوي" class="accent-coral" />
+                      <span class="text-sm font-semibold">سنوي</span>
+                    </label>
+                  </div>
+                </div>
+
+                <div class="flex items-center justify-end pt-3">
+                  <button onclick="saveKpiSettings()" class="bg-coral hover:bg-coral-600 text-white px-6 py-2.5 rounded-lg text-sm font-bold shadow-sm transition">
+                    <i class="fa-solid fa-floppy-disk ml-1.5"></i> حفظ إعدادات الـ KPI
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Sub-view 2C: HR Read-Only View -->
+          <div id="subview-hr" class="hidden space-y-4">
+            <div class="bg-amber-50 border border-amber-200 text-amber-800 rounded-xl p-3.5 text-xs font-semibold flex items-center gap-2">
+              <i class="fa-solid fa-lock text-base"></i>
+              <span>هذه الشاشة مخصصة لقسم الموارد البشرية (HR) بصلاحية <strong>قراءة فقط (Read-only)</strong>. تُرحّل النقاط تلقائياً هنا فقط عند قيام المدير المباشر بتحويل حالة المهمة إلى <strong>«مغلقة»</strong>.</span>
+            </div>
+
+            <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+              <div class="p-4 border-b border-gray-100 flex items-center justify-between">
+                <h3 class="font-bold text-gray-800">ملخص نتائج KPI الموظفين</h3>
+                <span id="hr-period-label" class="text-xs bg-coral-50 text-coral px-3 py-1 rounded-full font-bold">الدورية الحالية: ربع سنوي</span>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-right text-sm">
+                  <thead class="bg-gray-50 text-gray-600 text-xs font-bold border-b border-gray-200">
+                    <tr>
+                      <th class="py-3 px-4">الموظف / المهندس</th>
+                      <th class="py-3 px-4">القسم</th>
+                      <th class="py-3 px-4 text-center">مهام مغلقة (معتمدة)</th>
+                      <th class="py-3 px-4 text-center">نقاط KPI المرحلة</th>
+                      <th class="py-3 px-4">نسبة التقييم الحالية</th>
+                    </tr>
+                  </thead>
+                  <tbody id="hr-table-body" class="divide-y divide-gray-100">
+                    <!-- Populated by JS -->
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========================================= -->
+        <!-- VIEW 3: WORKFLOWS MATRIX                  -->
+        <!-- ========================================= -->
+        <section id="view-workflows" class="view-section hidden fade-in space-y-5">
+          <!-- Track Tabs -->
+          <div class="bg-white rounded-xl p-3 shadow-sm border border-gray-100 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex gap-2">
+              <button onclick="switchWorkflowTrack('مبيدات')" id="wf-tab-pesticides" class="px-5 py-2.5 rounded-xl text-sm font-bold bg-coral text-white shadow-sm transition flex items-center gap-2">
+                <i class="fa-solid fa-bug-slash"></i> مسار المبيدات
+              </button>
+              <button onclick="switchWorkflowTrack('أسمدة')" id="wf-tab-fertilizers" class="px-5 py-2.5 rounded-xl text-sm font-bold bg-gray-100 text-gray-600 hover:bg-gray-200 transition flex items-center gap-2">
+                <i class="fa-solid fa-seedling"></i> مسار الأسمدة
+              </button>
+            </div>
+            <div class="text-xs text-gray-500 font-medium flex items-center gap-2">
+              <i class="fa-solid fa-circle-info text-coral"></i>
+              اضغط على أي عملية داخل المصفوفة لفتح التفاصيل أو رفع طلب صرف
+            </div>
+          </div>
+
+          <!-- Workflow Matrix Grid -->
+          <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-right border-collapse min-w-[780px]">
+                <thead>
+                  <tr class="bg-gray-50 text-gray-600 text-xs font-bold border-b border-gray-200">
+                    <th class="p-3.5 w-48 border-l border-gray-200">القسم / المرحلة</th>
+                    <th class="p-3.5 text-center border-l border-gray-100">جديد</th>
+                    <th class="p-3.5 text-center border-l border-gray-100">انتظار</th>
+                    <th class="p-3.5 text-center border-l border-gray-100">قيد العمل</th>
+                    <th class="p-3.5 text-center">مكتملة</th>
+                  </tr>
+                </thead>
+                <tbody id="workflow-matrix-body" class="divide-y divide-gray-200 text-xs">
+                  <!-- Populated by JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========================================= -->
+        <!-- VIEW 4: TREASURY & PAYMENT VOUCHERS       -->
+        <!-- ========================================= -->
+        <section id="view-treasury" class="view-section hidden fade-in space-y-5">
+          <!-- Header CTA -->
+          <div class="bg-white rounded-xl p-5 shadow-sm border border-gray-100 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div>
+              <h2 class="text-lg font-bold text-gray-800 flex items-center gap-2">
+                <i class="fa-solid fa-vault text-coral"></i>
+                الخزنة وسندات الصرف (الربط المالي المباشر)
+              </h2>
+              <p class="text-xs text-gray-500 mt-1">يمكن لموظف المالية إنزال طلبات الصرف القادمة من شاشة العمليات مباشرةً، وبمجرد الاعتماد تتحدث تكلفة العملية تلقائياً.</p>
+            </div>
+            <button onclick="openPullFromWorkflowsModal()" class="bg-coral hover:bg-coral-600 text-white px-5 py-2.5 rounded-xl text-sm font-bold shadow-md transition flex items-center gap-2 shrink-0">
+              <i class="fa-solid fa-download"></i> إنزال من العمليات
+              <span id="btn-pull-count" class="bg-white text-coral text-xs px-2 py-0.5 rounded-full font-extrabold">2</span>
+            </button>
+          </div>
+
+          <!-- Voucher Active Form (Shown after pulling) -->
+          <div id="voucher-draft-card" class="hidden bg-coral-50 border-2 border-coral/30 rounded-xl p-5 space-y-4 fade-in">
+            <div class="flex items-center justify-between">
+              <h3 class="font-bold text-gray-800 text-sm flex items-center gap-2">
+                <i class="fa-solid fa-file-invoice-dollar text-coral"></i>
+                مسودة سند صرف (تم السحب تلقائياً من العمليات)
+              </h3>
+              <button onclick="closeVoucherDraft()" class="text-gray-400 hover:text-gray-700 text-sm"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+              <div class="bg-white p-3 rounded-lg border border-coral/15">
+                <div class="text-gray-400 mb-0.5">العملية المرتبطة</div>
+                <div id="vd-wf-title" class="font-bold text-gray-800">-</div>
+              </div>
+              <div class="bg-white p-3 rounded-lg border border-coral/15">
+                <div class="text-gray-400 mb-0.5">البند / البيان</div>
+                <div id="vd-desc" class="font-bold text-gray-800">-</div>
+              </div>
+              <div class="bg-white p-3 rounded-lg border border-coral/15">
+                <div class="text-gray-400 mb-0.5">المبلغ والعملة</div>
+                <div id="vd-amount" class="font-bold text-emerald-700">-</div>
+              </div>
+              <div class="bg-white p-3 rounded-lg border border-coral/15">
+                <div class="text-gray-400 mb-0.5">المعادل بالعملة الأساسية</div>
+                <div id="vd-egp" class="font-bold text-gray-800">-</div>
+              </div>
+            </div>
+            <div class="flex items-center justify-end gap-2">
+              <button onclick="closeVoucherDraft()" class="px-4 py-2 rounded-lg bg-white border border-gray-200 text-gray-600 text-xs font-bold hover:bg-gray-50">إلغاء</button>
+              <button onclick="approvePaymentVoucher()" class="px-5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5">
+                <i class="fa-solid fa-check-double"></i> اعتماد وتنفيذ الصرف
+              </button>
+            </div>
+          </div>
+
+          <!-- Payment Requests & Issued Vouchers Table -->
+          <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+            <div class="p-4 border-b border-gray-100 flex items-center justify-between">
+              <h3 class="font-bold text-gray-800 text-sm">سجل طلبات الصرف وسندات الخزنة</h3>
+              <span class="text-xs text-gray-500">مزامنة ذات اتجاهين (Two-way Sync)</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-right text-sm">
+                <thead class="bg-gray-50 text-gray-600 text-xs font-bold border-b border-gray-200">
+                  <tr>
+                    <th class="py-3 px-4">رقم الطلب / السند</th>
+                    <th class="py-3 px-4">العملية (Workflow)</th>
+                    <th class="py-3 px-4">البند</th>
+                    <th class="py-3 px-4">المبلغ الأصلي</th>
+                    <th class="py-3 px-4">المعادل (ج.م)</th>
+                    <th class="py-3 px-4">مقدم الطلب</th>
+                    <th class="py-3 px-4 text-center">الحالة</th>
+                  </tr>
+                </thead>
+                <tbody id="treasury-table-body" class="divide-y divide-gray-100">
+                  <!-- Populated by JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========================================= -->
+        <!-- VIEW 5: FIELD VISITS SCHEDULE (GPS)       -->
+        <!-- ========================================= -->
+        <section id="view-visits" class="view-section hidden fade-in space-y-5">
+          <div class="bg-white rounded-xl p-4 shadow-sm border border-gray-100 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-lg font-bold text-gray-800 flex items-center gap-2">
+                <i class="fa-solid fa-map-location-dot text-coral"></i>
+                جدول الزيارات الميدانية وإثبات الحضور (GPS)
+              </h2>
+              <p class="text-xs text-gray-500 mt-0.5">يظهر للمدير مباشرةً مكان كل مهندس، مع محاكاة تسجيل الدخول والخروج الجغرافي (Check-in / Check-out).</p>
+            </div>
+            <button onclick="openNewVisitModal()" class="bg-coral hover:bg-coral-600 text-white px-4 py-2 rounded-lg text-sm font-bold shadow-sm transition flex items-center gap-1.5 shrink-0">
+              <i class="fa-solid fa-plus"></i> إضافة زيارة للجدول
+            </button>
+          </div>
+
+          <!-- Visits Matrix Grid -->
+          <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-right border-collapse min-w-[820px]">
+                <thead>
+                  <tr class="bg-gray-50 text-gray-600 text-xs font-bold border-b border-gray-200">
+                    <th class="p-3.5 w-44 border-l border-gray-200">المهندس</th>
+                    <th class="p-3.5 text-center border-l border-gray-100">الأحد</th>
+                    <th class="p-3.5 text-center border-l border-gray-100">الإثنين</th>
+                    <th class="p-3.5 text-center border-l border-gray-100">الثلاثاء</th>
+                    <th class="p-3.5 text-center border-l border-gray-100">الأربعاء</th>
+                    <th class="p-3.5 text-center">الخميس</th>
+                  </tr>
+                </thead>
+                <tbody id="visits-matrix-body" class="divide-y divide-gray-200 text-xs">
+                  <!-- Populated by JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========================================= -->
+        <!-- VIEW 6: WHATSAPP DAILY REPORTS QUEUE      -->
+        <!-- ========================================= -->
+        <section id="view-whatsapp" class="view-section hidden fade-in space-y-5">
+          <!-- Settings Card -->
+          <div class="bg-white rounded-xl p-5 shadow-sm border border-gray-100 grid grid-cols-1 md:grid-cols-3 gap-4 items-center">
+            <div>
+              <label class="block text-xs font-bold text-gray-600 mb-1">رقم واتساب صاحب المنشأة</label>
+              <input type="text" value="+20 100 555 8899" dir="ltr" class="w-full border border-gray-200 rounded-lg py-2 px-3 text-sm font-mono font-bold text-gray-700 bg-gray-50" readonly />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-gray-600 mb-1">الفاصل الزمني للإرسال التدريجي (Throttling)</label>
+              <select id="wa-throttle" class="w-full border border-gray-200 rounded-lg py-2 px-3 text-sm font-semibold focus:outline-none focus:border-emerald-500">
+                <option value="1200">سريع للعرض (كل 1.2 ثانية)</option>
+                <option value="3000" selected>موصى به (كل 3 ثوانٍ لمنع الحظر)</option>
+                <option value="5000">آمن جداً (كل 5 ثوانٍ)</option>
+              </select>
+            </div>
+            <div class="flex flex-col sm:flex-row items-start sm:items-center justify-end gap-3 pt-2 md:pt-4">
+              <label class="flex items-center gap-2 text-xs font-bold text-gray-600 cursor-pointer">
+                <input type="checkbox" id="wa-include-inactive" checked class="accent-emerald-600" />
+                تضمين بدون نشاط
+              </label>
+              <button id="btn-run-queue" onclick="runWhatsAppQueue()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-lg text-sm font-bold shadow-sm transition flex items-center gap-2 shrink-0">
+                <i class="fa-brands fa-whatsapp text-base"></i> تشغيل إرسال الطابور الآن
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <!-- Delivery Log / Queue Table -->
+            <div class="lg:col-span-7 bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+              <div class="p-4 border-b border-gray-100 flex items-center justify-between">
+                <h3 class="font-bold text-gray-800 text-sm">سجل إرسال الطابور اليومي (Delivery Log)</h3>
+                <span class="text-[11px] text-gray-500">اضغط على أي مستخدم لمعاينة رسالته</span>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-right text-sm">
+                  <thead class="bg-gray-50 text-gray-600 text-xs font-bold border-b border-gray-200">
+                    <tr>
+                      <th class="py-3 px-4">المستخدم / المهندس</th>
+                      <th class="py-3 px-4">القسم</th>
+                      <th class="py-3 px-4 text-center">الحالة</th>
+                      <th class="py-3 px-4 text-center">وقت الإرسال</th>
+                    </tr>
+                  </thead>
+                  <tbody id="wa-queue-body" class="divide-y divide-gray-100">
+                    <!-- Populated by JS -->
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Live WhatsApp Message Preview -->
+            <div class="lg:col-span-5 bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden flex flex-col">
+              <div class="bg-[#075e54] text-white p-3.5 flex items-center gap-3">
+                <div class="w-9 h-9 rounded-full bg-white/20 flex items-center justify-center font-bold text-sm">
+                  <i class="fa-solid fa-robot"></i>
+                </div>
+                <div>
+                  <div class="text-sm font-bold">بوت تقارير أجاردون CRM</div>
+                  <div class="text-[11px] text-emerald-100">معاينة حية للرسالة المستقلة</div>
+                </div>
+              </div>
+              <div class="whatsapp-bg p-4 flex-1 flex flex-col justify-end min-h-[290px]">
+                <div class="bg-white rounded-lg rounded-tr-none p-3.5 shadow-sm text-xs leading-relaxed text-gray-800 max-w-full border border-black/5">
+                  <div id="wa-preview-text" class="whitespace-pre-line font-medium"></div>
+                  <div class="flex items-center justify-end gap-1 mt-2 text-[10px] text-gray-400">
+                    <span>06:00 م</span>
+                    <i class="fa-solid fa-check-double text-sky-500"></i>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- ========================================= -->
+  <!-- MODALS                                    -->
+  <!-- ========================================= -->
+
+  <!-- Task Details Modal -->
+  <div id="modal-task" class="fixed inset-0 z-50 hidden items-center justify-center p-4 modal-backdrop">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden fade-in">
+      <div class="bg-sidebar text-white px-5 py-4 flex items-center justify-between">
+        <div>
+          <div id="tm-id" class="text-[11px] text-coral font-bold">#1006</div>
+          <h3 id="tm-title" class="text-base font-bold">تفاصيل المهمة</h3>
+        </div>
+        <button onclick="closeModal('modal-task')" class="text-gray-300 hover:text-white p-1"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-5 text-sm">
+        <!-- Workflow Stepper -->
+        <div id="tm-stepper" class="flex items-center justify-between bg-gray-50 p-3.5 rounded-xl border border-gray-100">
+          <!-- Populated by JS -->
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
+          <div class="bg-gray-50 p-3 rounded-lg">
+            <div class="text-gray-400">المسند إليه</div>
+            <div id="tm-assignee" class="font-bold text-gray-800 mt-0.5">-</div>
+          </div>
+          <div class="bg-gray-50 p-3 rounded-lg">
+            <div class="text-gray-400">الوزن النسبي</div>
+            <div id="tm-weight" class="font-bold text-coral mt-0.5">-</div>
+          </div>
+          <div class="bg-gray-50 p-3 rounded-lg">
+            <div class="text-gray-400">الموعد النهائي</div>
+            <div id="tm-due" class="font-bold text-gray-800 mt-0.5">-</div>
+          </div>
+        </div>
+
+        <div>
+          <h4 class="font-bold text-gray-700 text-xs mb-2">الوصف والتفاصيل</h4>
+          <p id="tm-desc" class="text-gray-600 text-xs leading-relaxed bg-gray-50 p-3 rounded-lg border border-gray-100"></p>
+        </div>
+
+        <div class="flex flex-wrap gap-2 text-xs">
+          <span class="bg-blue-50 text-blue-700 px-3 py-1 rounded-full font-semibold"><i class="fa-solid fa-list-check ml-1"></i>مهام فرعية: <span id="tm-sub">0/0</span></span>
+          <span class="bg-amber-50 text-amber-700 px-3 py-1 rounded-full font-semibold"><i class="fa-regular fa-note-sticky ml-1"></i>ملاحظات: <span id="tm-notes">0</span></span>
+          <span class="bg-purple-50 text-purple-700 px-3 py-1 rounded-full font-semibold"><i class="fa-solid fa-paperclip ml-1"></i>مرفقات: <span id="tm-files">0</span></span>
+        </div>
+      </div>
+
+      <div class="bg-gray-50 px-5 py-3.5 border-t border-gray-200 flex flex-wrap items-center justify-between gap-2">
+        <button onclick="closeModal('modal-task')" class="px-4 py-2 rounded-lg bg-white border border-gray-200 text-gray-600 text-xs font-bold hover:bg-gray-100">إغلاق النافذة</button>
+        <div id="tm-actions" class="flex gap-2">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Workflow Details Modal -->
+  <div id="modal-workflow" class="fixed inset-0 z-50 hidden items-center justify-center p-4 modal-backdrop">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden fade-in">
+      <div class="bg-sidebar text-white px-5 py-4 flex items-center justify-between">
+        <div>
+          <div id="wfm-meta" class="text-[11px] text-coral font-bold">مبيدات • قسم التسجيل</div>
+          <h3 id="wfm-title" class="text-base font-bold">تسجيل مبيد 2</h3>
+        </div>
+        <button onclick="closeModal('modal-workflow')" class="text-gray-300 hover:text-white p-1"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-5 text-sm">
+        <!-- Next Action Transition Section -->
+        <div class="bg-coral-50 border border-coral/20 rounded-xl p-4 space-y-3">
+          <h4 class="font-bold text-gray-800 text-xs flex items-center gap-1.5">
+            <i class="fa-solid fa-arrow-right-arrow-left text-coral"></i>
+            الانتقال للإجراء التالي (State Transition)
+          </h4>
+          <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs">
+            <div class="sm:col-span-2">
+              <label class="block text-gray-500 mb-1">اختر الإجراء</label>
+              <select id="wfm-action-select" onchange="previewTransition()" class="w-full bg-white border border-gray-200 rounded-lg p-2 font-semibold focus:outline-none focus:border-coral">
+                <option value="">-- اختر الإجراء --</option>
+                <option value="approve_samples">تم استلام واعتماد العينات</option>
+                <option value="send_legal">تحويل للشؤون القانونية</option>
+                <option value="send_ministry">رفع ملف لوزارة الزراعة</option>
+              </select>
+            </div>
+            <div class="bg-white p-2 rounded-lg border border-gray-200">
+              <div class="text-[10px] text-gray-400">القسم التالي (تلقائي)</div>
+              <div id="wfm-next-dept" class="font-bold text-gray-800 mt-0.5">-</div>
+            </div>
+            <div class="bg-white p-2 rounded-lg border border-gray-200">
+              <div class="text-[10px] text-gray-400">الحالة التالية (تلقائي)</div>
+              <div id="wfm-next-status" class="font-bold text-coral mt-0.5">-</div>
+            </div>
+          </div>
+          <div class="flex justify-end">
+            <button onclick="executeTransition()" class="bg-coral hover:bg-coral-600 text-white px-4 py-1.5 rounded-lg text-xs font-bold transition">تنفيذ الانتقال</button>
+          </div>
+        </div>
+
+        <!-- Costing Ledger Section -->
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <h4 class="font-bold text-gray-800 text-sm flex items-center gap-2">
+              <i class="fa-solid fa-coins text-emerald-600"></i>
+              سجل التكاليف والمصروفات التراكمي
+            </h4>
+            <div class="text-xs bg-emerald-50 text-emerald-700 border border-emerald-200 px-3 py-1 rounded-full font-extrabold">
+              الإجمالي: <span id="wfm-total-cost">0</span> ج.م
+            </div>
+          </div>
+
+          <div class="border border-gray-200 rounded-xl overflow-hidden">
+            <table class="w-full text-right text-xs">
+              <thead class="bg-gray-50 text-gray-600 font-bold border-b border-gray-200">
+                <tr>
+                  <th class="p-2.5">البند</th>
+                  <th class="p-2.5">المبلغ والعملة</th>
+                  <th class="p-2.5">المعادل (ج.م)</th>
+                  <th class="p-2.5">الحالة / السند</th>
+                </tr>
+              </thead>
+              <tbody id="wfm-costs-body" class="divide-y divide-gray-100">
+                <!-- Populated by JS -->
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Request Payment Form -->
+          <div class="bg-gray-50 border border-gray-200 rounded-xl p-3.5 space-y-2.5">
+            <div class="text-xs font-bold text-gray-700"><i class="fa-solid fa-hand-holding-dollar text-coral ml-1"></i>رفع طلب صرف جديد (بصلاحية صاحب العملية)</div>
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-2 text-xs">
+              <input id="req-desc" type="text" placeholder="البند (مثلاً: رسوم وزارة الصحة)" class="sm:col-span-2 bg-white border border-gray-200 rounded-lg p-2 focus:outline-none focus:border-coral" />
+              <input id="req-amount" type="number" placeholder="المبلغ" class="bg-white border border-gray-200 rounded-lg p-2 focus:outline-none focus:border-coral" />
+              <select id="req-currency" class="bg-white border border-gray-200 rounded-lg p-2 font-semibold">
+                <option value="EGP">ج.م (سعر الصرف 1)</option>
+                <option value="USD">دولار (سعر الصرف 49)</option>
+                <option value="EUR">يورو (سعر الصرف 53)</option>
+              </select>
+            </div>
+            <div class="flex justify-end">
+              <button onclick="submitPaymentRequestFromWorkflow()" class="bg-gray-800 hover:bg-black text-white px-4 py-1.5 rounded-lg text-xs font-bold transition">إرسال طلب الصرف للمالية</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pull from Workflows Modal (Treasury) -->
+  <div id="modal-pull-wf" class="fixed inset-0 z-50 hidden items-center justify-center p-4 modal-backdrop">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-xl overflow-hidden fade-in">
+      <div class="bg-coral text-white px-5 py-4 flex items-center justify-between">
+        <h3 class="font-bold text-base"><i class="fa-solid fa-download ml-2"></i>إنزال طلب صرف من العمليات</h3>
+        <button onclick="closeModal('modal-pull-wf')" class="text-white/80 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <div id="pull-wf-list" class="p-4 space-y-2.5 max-h-96 overflow-y-auto">
+        <!-- Populated by JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- New Task Modal -->
+  <div id="modal-new-task" class="fixed inset-0 z-50 hidden items-center justify-center p-4 modal-backdrop">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden fade-in">
+      <div class="bg-sidebar text-white px-5 py-4 flex items-center justify-between">
+        <h3 class="font-bold text-base">إضافة مهمة جديدة</h3>
+        <button onclick="closeModal('modal-new-task')" class="text-gray-300 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <div class="p-5 space-y-3 text-sm">
+        <div>
+          <label class="block text-xs font-bold text-gray-600 mb-1">عنوان المهمة</label>
+          <input id="nt-title" type="text" placeholder="مثال: مراجعة ملف مبيد جديد" class="w-full border border-gray-200 rounded-lg p-2.5 text-sm focus:outline-none focus:border-coral" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-gray-600 mb-1">الوزن النسبي (نقاط KPI)</label>
+            <input id="nt-weight" type="number" value="15" class="w-full border border-gray-200 rounded-lg p-2.5 text-sm focus:outline-none focus:border-coral" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-gray-600 mb-1">الموعد النهائي</label>
+            <input id="nt-due" type="date" value="2026-12-30" class="w-full border border-gray-200 rounded-lg p-2.5 text-sm focus:outline-none focus:border-coral" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-gray-600 mb-1">إسناد إلى المهندس</label>
+          <select id="nt-assignee" class="w-full border border-gray-200 rounded-lg p-2.5 text-sm">
+            <option value="م. يوسف إبراهيم">م. يوسف إبراهيم</option>
+            <option value="م. أحمد علي">م. أحمد علي</option>
+            <option value="م. سارة محمود">م. سارة محمود</option>
+            <option value="">غير مسند</option>
+          </select>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button onclick="closeModal('modal-new-task')" class="px-4 py-2 rounded-lg bg-gray-100 text-gray-600 text-xs font-bold">إلغاء</button>
+          <button onclick="createNewTask()" class="px-5 py-2 rounded-lg bg-coral text-white text-xs font-bold">حفظ المهمة</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- New Visit Modal -->
+  <div id="modal-new-visit" class="fixed inset-0 z-50 hidden items-center justify-center p-4 modal-backdrop">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden fade-in">
+      <div class="bg-sidebar text-white px-5 py-4 flex items-center justify-between">
+        <h3 class="font-bold text-base">إضافة زيارة ميدانية جديدة</h3>
+        <button onclick="closeModal('modal-new-visit')" class="text-gray-300 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <div class="p-5 space-y-3 text-sm">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-gray-600 mb-1">المهندس</label>
+            <select id="nv-eng" class="w-full border border-gray-200 rounded-lg p-2 text-xs">
+              <option value="م. يوسف إبراهيم">م. يوسف إبراهيم</option>
+              <option value="م. أحمد علي">م. أحمد علي</option>
+              <option value="م. محمد صلاح">م. محمد صلاح</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-gray-600 mb-1">اليوم</label>
+            <select id="nv-day" class="w-full border border-gray-200 rounded-lg p-2 text-xs">
+              <option value="الأحد">الأحد</option>
+              <option value="الإثنين">الإثنين</option>
+              <option value="الثلاثاء">الثلاثاء</option>
+              <option value="الأربعاء" selected>الأربعاء</option>
+              <option value="الخميس">الخميس</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-gray-600 mb-1">العميل / المزرعة / الجهة</label>
+          <input id="nv-client" type="text" placeholder="مثال: مزارع النور - الصالحية" class="w-full border border-gray-200 rounded-lg p-2 text-xs" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-gray-600 mb-1">المحافظة</label>
+            <input id="nv-gov" type="text" value="الشرقية" class="w-full border border-gray-200 rounded-lg p-2 text-xs" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-gray-600 mb-1">الوقت المتوقع</label>
+            <input id="nv-time" type="text" value="11:00 ص" class="w-full border border-gray-200 rounded-lg p-2 text-xs" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-gray-600 mb-1">الغرض من الزيارة</label>
+          <input id="nv-purpose" type="text" value="متابعة تجربة ميدانية لمبيد" class="w-full border border-gray-200 rounded-lg p-2 text-xs" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button onclick="closeModal('modal-new-visit')" class="px-4 py-2 rounded-lg bg-gray-100 text-gray-600 text-xs font-bold">إلغاء</button>
+          <button onclick="createNewVisit()" class="px-5 py-2 rounded-lg bg-coral text-white text-xs font-bold">إضافة للجدول</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Application Logic -->
+  <script>
+    // =========================================
+    // STATE & SEED DATA (Realistic Agardon Data)
+    // =========================================
+    const exchangeRates = { EGP: 1, USD: 49, EUR: 53 };
+
+    let state = {
+      activeView: 'dashboard',
+      taskAssignFilter: 'all',
+      taskStatusFilter: 'الكل',
+      workflowTrack: 'مبيدات',
+      selectedTaskId: null,
+      selectedWorkflowId: null,
+      draftVoucherRequestId: null,
+      kpiSettings: { time: 40, quality: 40, subtasks: 20, period: 'ربع سنوي' },
+
+      employees: [
+        { name: 'م. يوسف إبراهيم', dept: 'قسم التسجيل', closedTasks: 6, kpiPoints: 110, score: 92 },
+        { name: 'م. أحمد علي', dept: 'التطوير والمبيعات', closedTasks: 4, kpiPoints: 75, score: 85 },
+        { name: 'م. سارة محمود', dept: 'الشؤون القانونية', closedTasks: 5, kpiPoints: 95, score: 89 },
+        { name: 'م. محمد صلاح', dept: 'المتابعات الحكومية', closedTasks: 3, kpiPoints: 50, score: 78 }
+      ],
+
+      tasks: [
+        { id: 1006, title: 'شحن عينات لمصنع 1 - وزارة الزراعة', status: 'مكتمل', assignee: 'م. يوسف إبراهيم', weight: 20, due: '2026-12-24', sub: '3/3', notes: 2, comments: 4, files: 1, time: '4س', desc: 'تجهيز وإرسال عينات المادة الفعالة المعتمدة لمعمل التحاليل بوزارة الزراعة وإرفاق محضر الاستلام.' },
+        { id: 1005, title: 'مراجعة ملف تسجيل مبيد فطري جديد', status: 'مكتمل', assignee: 'م. أحمد علي', weight: 15, due: '2026-12-26', sub: '2/2', notes: 1, comments: 2, files: 3, time: '6س', desc: 'استيفاء مستندات المورد الأجنبي ومراجعة نشرة السلامة الكيميائية (MSDS) قبل الرفع القانوني.' },
+        { id: 1004, title: 'متابعة تصريح وزارة الصحة لمادة فعالة', status: 'قيد العمل', assignee: 'م. محمد صلاح', weight: 25, due: '2026-12-29', sub: '1/3', notes: 3, comments: 5, files: 2, time: '12س', desc: 'ملف متابعة حكومية ممتد منذ 2023؛ مطلوب تحديث موقف اللجنة الفنية واستخراج خطاب الرسوم.' },
+        { id: 1003, title: 'إعداد عقد وكالة مورد أسمدة إسباني', status: 'مغلقة', assignee: 'م. سارة محمود', weight: 20, due: '2026-12-18', sub: '4/4', notes: 1, comments: 3, files: 4, time: '5س', desc: 'صياغة البنود القانونية النهائية واعتمادها من الإدارة العليا.' },
+        { id: 1002, title: 'حصر احتياجات عينات الموسم الجديد', status: 'جديد', assignee: '', weight: 10, due: '2027-01-05', sub: '0/2', notes: 0, comments: 0, files: 0, time: '0س', desc: 'تحديد الكميات المطلوبة من كل صنف للتجارب الحقلية بالصالحية والنوبارية.' }
+      ],
+
+      workflows: [
+        {
+          id: 'WF-201', track: 'مبيدات', dept: 'التطوير', status: 'جديد',
+          title: 'مبيد حشري جهازي - كود A12', owner: 'م. أحمد علي', started: '2026-11-01',
+          costs: [
+            { id: 'REQ-90', desc: 'شراء عينات أولية للاختبار', amount: 1500, currency: 'USD', egp: 73500, status: 'تم الصرف', voucherNo: 'PV-2026-088' }
+          ]
+        },
+        {
+          id: 'WF-202', track: 'مبيدات', dept: 'قسم التسجيل', status: 'قيد العمل',
+          title: 'تسجيل مبيد 2 (ملف وزارة الزراعة)', owner: 'م. يوسف إبراهيم', started: '2023-05-14',
+          costs: [
+            { id: 'REQ-12', desc: 'رسوم فحص معملي أولي (2023)', amount: 45000, currency: 'EGP', egp: 45000, status: 'تم الصرف', voucherNo: 'PV-2023-141' },
+            { id: 'REQ-45', desc: 'تجديد ملف وتحليل متبقيات (2025)', amount: 1000, currency: 'EUR', egp: 53000, status: 'تم الصرف', voucherNo: 'PV-2025-209' },
+            { id: 'REQ-101', desc: 'رسوم لجنة المبيدات - وزارة الزراعة', amount: 18500, currency: 'EGP', egp: 18500, status: 'بانتظار الصرف من المالية', voucherNo: null }
+          ]
+        },
+        {
+          id: 'WF-203', track: 'مبيدات', dept: 'الشؤون القانونية', status: 'انتظار',
+          title: 'توثيق شهادة تحليل مبيد حيوي', owner: 'م. سارة محمود', started: '2026-09-10',
+          costs: [
+            { id: 'REQ-102', desc: 'رسوم ترجمة وتوثيق خارجية', amount: 400, currency: 'USD', egp: 19600, status: 'بانتظار الصرف من المالية', voucherNo: null }
+          ]
+        },
+        {
+          id: 'WF-204', track: 'مبيدات', dept: 'التسجيل في الوزارة', status: 'قيد العمل',
+          title: 'تصريح استيراد خامة فعالة B7', owner: 'م. محمد صلاح', started: '2024-02-01',
+          costs: [
+            { id: 'REQ-70', desc: 'رسوم موافقة أمنية وصحية', amount: 32000, currency: 'EGP', egp: 32000, status: 'تم الصرف', voucherNo: 'PV-2024-055' }
+          ]
+        },
+        {
+          id: 'WF-205', track: 'مبيدات', dept: 'المتابعات الحكومية', status: 'مكتملة',
+          title: 'تجديد رخصة تداول مبيد قديم', owner: 'م. محمد صلاح', started: '2023-01-10',
+          costs: [
+            { id: 'REQ-05', desc: 'رسوم تجديد دورية', amount: 25400, currency: 'EGP', egp: 25400, status: 'تم الصرف', voucherNo: 'PV-2023-019' }
+          ]
+        },
+        {
+          id: 'WF-301', track: 'أسمدة', dept: 'التطوير', status: 'جديد',
+          title: 'سماد ورقي عالي البوتاسيوم', owner: 'م. أحمد علي', started: '2026-12-01',
+          costs: []
+        },
+        {
+          id: 'WF-302', track: 'أسمدة', dept: 'قسم التسجيل', status: 'قيد العمل',
+          title: 'تسجيل مخصب زراعي عضوي', owner: 'م. يوسف إبراهيم', started: '2025-08-20',
+          costs: [
+            { id: 'REQ-88', desc: 'تحليل تربة وعناصر صغرى', amount: 19600, currency: 'EGP', egp: 19600, status: 'تم الصرف', voucherNo: 'PV-2025-312' }
+          ]
+        }
+      ],
+
+      activityFeed: [
+        { icon: 'fa-money-bill-transfer text-emerald-600', bg: 'bg-emerald-50', text: 'تم اعتماد سند صرف <strong>PV-2025-209</strong> بقيمة 1,000 يورو على عملية «تسجيل مبيد 2».', time: 'منذ ساعتين' },
+        { icon: 'fa-circle-check text-coral', bg: 'bg-coral-50', text: 'اعتمد المدير مهمة <strong>#1003 إعداد عقد وكالة</strong> وتم ترحيل 20 نقطة KPI لـ م. سارة محمود.', time: 'أمس' },
+        { icon: 'fa-location-dot text-purple-600', bg: 'bg-purple-50', text: 'سجّل <strong>م. يوسف إبراهيم</strong> Check-in داخل النطاق في مزرعة الصالحية.', time: 'اليوم 09:42 ص' }
+      ],
+
+      visits: [
+        { id: 'V-1', eng: 'م. يوسف إبراهيم', day: 'الأحد', client: 'شركة الدلتا الزراعية', gov: 'البحيرة', time: '10:00 ص', purpose: 'متابعة عينات', status: 'مكتمل', gps: '30.8481, 30.3435', checkIn: '10:05 ص', checkOut: '12:15 م' },
+        { id: 'V-2', eng: 'م. يوسف إبراهيم', day: 'الأربعاء', client: 'مزارع الوادي الجديد', gov: 'الإسماعيلية', time: '09:30 ص', purpose: 'فحص تجربة مبيد', status: 'قيد التنفيذ', gps: '30.5965, 32.2715', checkIn: '09:42 ص', checkOut: null },
+        { id: 'V-3', eng: 'م. أحمد علي', day: 'الثلاثاء', client: 'موزع الصالحية الكبرى', gov: 'الشرقية', time: '11:00 ص', purpose: 'تعاقد أسمدة', status: 'مخطط', gps: null, checkIn: null, checkOut: null },
+        { id: 'V-4', eng: 'م. أحمد علي', day: 'الخميس', client: 'مزرعة النوبارية 4', gov: 'البحيرة', time: '10:30 ص', purpose: 'دعم فني', status: 'مخطط', gps: null, checkIn: null, checkOut: null },
+        { id: 'V-5', eng: 'م. محمد صلاح', day: 'الإثنين', client: 'وزارة الزراعة - الدقي', gov: 'الجيزة', time: '09:00 ص', purpose: 'تسليم ملف تسجيل', status: 'مكتمل', gps: '30.0394, 31.2116', checkIn: '09:10 ص', checkOut: '01:30 م' },
+        { id: 'V-6', eng: 'م. محمد صلاح', day: 'الأربعاء', client: 'هيئة الدواء / الصحة', gov: 'القاهرة', time: '12:00 م', purpose: 'متابعة تصريح', status: 'مخطط', gps: null, checkIn: null, checkOut: null }
+      ],
+
+      waQueue: [
+        { id: 'WA-1', name: 'م. يوسف إبراهيم', dept: 'قسم التسجيل', status: 'قيد الانتظار', sentAt: '-', active: true },
+        { id: 'WA-2', name: 'م. أحمد علي', dept: 'التطوير والمبيعات', status: 'قيد الانتظار', sentAt: '-', active: true },
+        { id: 'WA-3', name: 'م. سارة محمود', dept: 'الشؤون القانونية', status: 'قيد الانتظار', sentAt: '-', active: true },
+        { id: 'WA-4', name: 'م. محمد صلاح', dept: 'المتابعات الحكومية', status: 'قيد الانتظار', sentAt: '-', active: false }
+      ],
+      selectedWaId: 'WA-1'
+    };
+
+    // =========================================
+    // NAVIGATION & TOASTS
+    // =========================================
+    const viewTitles = {
+      dashboard: 'لوحة التحكم التنفيذية',
+      tasks: 'إدارة المهام والـ HR KPIs',
+      workflows: 'إدارة العمليات (Workflow Engine)',
+      treasury: 'الخزنة وسندات الصرف',
+      visits: 'جدول الزيارات الميدانية (GPS)',
+      whatsapp: 'التقارير اليومية عبر واتساب'
+    };
+
+    function navigate(view) {
+      state.activeView = view;
+      document.querySelectorAll('.view-section').forEach(s => s.classList.add('hidden'));
+      document.getElementById(`view-${view}`).classList.remove('hidden');
+
+      document.querySelectorAll('.nav-item').forEach(b => {
+        b.classList.toggle('active', b.dataset.view === view);
+      });
+
+      document.getElementById('header-title').textContent = viewTitles[view] || 'أجاردون CRM';
+
+      // Close sidebar on mobile
+      if (window.innerWidth < 1024) {
+        document.getElementById('sidebar').classList.add('translate-x-full');
+        document.getElementById('sidebar-overlay').classList.add('hidden');
+      }
+
+      renderAll();
+    }
+
+    function toggleSidebar() {
+      const sb = document.getElementById('sidebar');
+      const ov = document.getElementById('sidebar-overlay');
+      sb.classList.toggle('translate-x-full');
+      ov.classList.toggle('hidden');
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        success: 'bg-emerald-600 text-white',
+        info: 'bg-sidebar text-white',
+        warning: 'bg-amber-500 text-white',
+        error: 'bg-rose-600 text-white'
+      };
+      const icons = {
+        success: 'fa-circle-check',
+        info: 'fa-circle-info',
+        warning: 'fa-triangle-exclamation',
+        error: 'fa-circle-xmark'
+      };
+      const el = document.createElement('div');
+      el.className = `toast-enter pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg text-xs font-bold ${colors[type] || colors.info}`;
+      el.innerHTML = `<i class="fa-solid ${icons[type] || icons.info} text-sm"></i><span>${message}</span>`;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.25s';
+        setTimeout(() => el.remove(), 250);
+      }, 3600);
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+      document.getElementById(id).classList.remove('flex');
+    }
+    function openModal(id) {
+      document.getElementById(id).classList.remove('hidden');
+      document.getElementById(id).classList.add('flex');
+    }
+
+    // =========================================
+    // HELPERS
+    // =========================================
+    function getAllPendingRequests() {
+      const list = [];
+      state.workflows.forEach(wf => {
+        wf.costs.forEach(c => {
+          if (c.status === 'بانتظار الصرف من المالية') {
+            list.push({ ...c, wfId: wf.id, wfTitle: wf.title, wfTrack: wf.track, owner: wf.owner });
+          }
+        });
+      });
+      return list;
+    }
+
+    function getAllPaidCostEgp() {
+      let total = 0;
+      state.workflows.forEach(wf => {
+        wf.costs.forEach(c => {
+          if (c.status === 'تم الصرف') total += c.egp;
+        });
+      });
+      return total;
+    }
+
+    function statusBadge(status) {
+      const map = {
+        'جديد': 'bg-gray-100 text-gray-700',
+        'قيد الانتظار': 'bg-amber-100 text-amber-700',
+        'انتظار': 'bg-amber-100 text-amber-700',
+        'قيد العمل': 'bg-blue-100 text-blue-700',
+        'مكتمل': 'bg-emerald-100 text-emerald-700',
+        'مكتملة': 'bg-emerald-100 text-emerald-700',
+        'مغلقة': 'bg-rose-100 text-rose-700'
+      };
+      return `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${map[status] || 'bg-gray-100 text-gray-600'}">${status}</span>`;
+    }
+
+    // =========================================
+    // RENDER: DASHBOARD
+    // =========================================
+    function renderDashboard() {
+      document.getElementById('dash-total-tasks').textContent = state.tasks.length;
+      document.getElementById('badge-tasks').textContent = state.tasks.length;
+      const awaiting = state.tasks.filter(t => t.status === 'مكتمل').length;
+      document.getElementById('dash-awaiting-close').textContent = awaiting;
+
+      const totalCost = getAllPaidCostEgp();
+      document.getElementById('dash-total-cost').textContent = totalCost.toLocaleString('en-US') + ' ج.م';
+
+      const pendingCount = getAllPendingRequests().length;
+      document.getElementById('badge-pending-pay').textContent = pendingCount;
+      document.getElementById('btn-pull-count').textContent = pendingCount;
+      document.getElementById('top-notif-dot').classList.toggle('hidden', pendingCount === 0);
+
+      document.getElementById('dash-visits-count').textContent = state.visits.length;
+      document.getElementById('dash-visits-active').textContent = state.visits.filter(v => v.status === 'قيد التنفيذ').length;
+
+      // KPI Snapshot
+      document.getElementById('dash-kpi-list').innerHTML = state.employees.map(emp => `
+        <div>
+          <div class="flex justify-between text-xs font-bold mb-1">
+            <span class="text-gray-700">${emp.name}</span>
+            <span class="text-coral">${emp.score}% (${emp.kpiPoints} ن)</span>
+          </div>
+          <div class="w-full h-2 bg-gray-100 rounded-full overflow-hidden">
+            <div class="h-full bg-coral rounded-full transition-all duration-500" style="width: ${Math.min(100, emp.score)}%"></div>
+          </div>
+        </div>
+      `).join('');
+
+      // Activity Feed
+      document.getElementById('dash-activity-feed').innerHTML = state.activityFeed.slice(0, 6).map(a => `
+        <div class="py-3 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <span class="w-8 h-8 rounded-lg ${a.bg} flex items-center justify-center shrink-0"><i class="fa-solid ${a.icon}"></i></span>
+            <span class="text-xs text-gray-700 leading-relaxed">${a.text}</span>
+          </div>
+          <span class="text-[11px] text-gray-400 shrink-0">${a.time}</span>
+        </div>
+      `).join('');
+    }
+
+    // =========================================
+    // RENDER: TASKS & KPIs
+    // =========================================
+    function switchTaskSubTab(tab) {
+      document.getElementById('subview-task-list').classList.toggle('hidden', tab !== 'list');
+      document.getElementById('subview-kpi-settings').classList.toggle('hidden', tab !== 'kpi-settings');
+      document.getElementById('subview-hr').classList.toggle('hidden', tab !== 'hr');
+
+      const map = { list: 'tab-task-list', 'kpi-settings': 'tab-task-kpi', hr: 'tab-task-hr' };
+      document.querySelectorAll('.task-subtab').forEach(btn => {
+        if (btn.id === map[tab]) {
+          btn.className = 'task-subtab px-4 py-2 rounded-lg text-sm font-bold bg-coral text-white transition';
+        } else {
+          btn.className = 'task-subtab px-4 py-2 rounded-lg text-sm font-semibold text-gray-600 hover:bg-gray-100 transition';
+        }
+      });
+      if (tab === 'hr') renderHrTable();
+    }
+
+    function setTaskAssignFilter(val) {
+      state.taskAssignFilter = val;
+      document.querySelectorAll('.af-btn').forEach(b => {
+        if (b.dataset.af === val) {
+          b.className = 'af-btn px-3 py-2 rounded-full bg-coral text-white border border-coral';
+        } else {
+          b.className = 'af-btn px-3 py-2 rounded-full bg-white text-gray-600 border border-gray-200 hover:bg-gray-50';
+        }
+      });
+      renderTasks();
+    }
+
+    function setTaskStatusFilter(val) {
+      state.taskStatusFilter = val;
+      document.querySelectorAll('.sf-btn').forEach(b => {
+        if (b.dataset.sf === val) {
+          b.className = 'sf-btn px-3.5 py-2 rounded-lg border-2 border-coral bg-coral-50 text-coral';
+        } else {
+          b.className = 'sf-btn px-3.5 py-2 rounded-lg border border-gray-200 bg-white text-gray-600 hover:bg-gray-50';
+        }
+      });
+      renderTasks();
+    }
+
+    function renderTasks() {
+      const q = (document.getElementById('task-search')?.value || '').trim().toLowerCase();
+      const filtered = state.tasks.filter(t => {
+        if (state.taskAssignFilter === 'assigned' && !t.assignee) return false;
+        if (state.taskAssignFilter === 'unassigned' && t.assignee) return false;
+        if (state.taskStatusFilter !== 'الكل' && t.status !== state.taskStatusFilter) return false;
+        if (q && !(`${t.id} ${t.title} ${t.assignee}`.toLowerCase().includes(q))) return false;
+        return true;
+      });
+
+      const tbody = document.getElementById('tasks-table-body');
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-10 text-center text-gray-400 text-sm">لا توجد مهام مطابقة للبحث.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(t => `
+        <tr onclick="openTaskModal(${t.id})" class="hover:bg-coral-50/40 cursor-pointer transition">
+          <td class="py-3.5 px-4 font-bold text-gray-500">#${t.id}</td>
+          <td class="py-3.5 px-4">
+            <div class="font-bold text-gray-800 hover:text-coral">${t.title}</div>
+            <div class="flex flex-wrap gap-1.5 mt-1.5 text-[10px] text-gray-500 font-semibold">
+              <span class="bg-sky-50 text-sky-700 px-1.5 py-0.5 rounded"><i class="fa-solid fa-list-check ml-1"></i>${t.sub}</span>
+              <span class="bg-amber-50 text-amber-700 px-1.5 py-0.5 rounded"><i class="fa-regular fa-note-sticky ml-1"></i>${t.notes}</span>
+              <span class="bg-emerald-50 text-emerald-700 px-1.5 py-0.5 rounded"><i class="fa-regular fa-comment ml-1"></i>${t.comments}</span>
+              <span class="bg-gray-100 text-gray-600 px-1.5 py-0.5 rounded"><i class="fa-solid fa-paperclip ml-1"></i>${t.files}</span>
+              <span class="bg-purple-50 text-purple-700 px-1.5 py-0.5 rounded"><i class="fa-regular fa-clock ml-1"></i>${t.time}</span>
+            </div>
+          </td>
+          <td class="py-3.5 px-4 text-center">
+            <span class="bg-coral-50 text-coral font-extrabold text-xs px-2.5 py-1 rounded-lg">${t.weight} نقطة</span>
+          </td>
+          <td class="py-3.5 px-4 text-center">${statusBadge(t.status)}</td>
+          <td class="py-3.5 px-4 font-semibold text-gray-700">${t.assignee || '<span class="text-gray-400 italic">غير مسند</span>'}</td>
+          <td class="py-3.5 px-4 text-xs text-gray-500 font-mono">${t.due}</td>
+          <td class="py-3.5 px-4 text-center" onclick="event.stopPropagation()">
+            <button onclick="openTaskModal(${t.id})" class="px-3 py-1.5 rounded-lg bg-gray-100 hover:bg-coral hover:text-white text-gray-700 text-xs font-bold transition">فتح</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function openTaskModal(id) {
+      const t = state.tasks.find(x => x.id === id);
+      if (!t) return;
+      state.selectedTaskId = id;
+
+      document.getElementById('tm-id').textContent = `مهمة #${t.id}`;
+      document.getElementById('tm-title').textContent = t.title;
+      document.getElementById('tm-assignee').textContent = t.assignee || 'غير مسند';
+      document.getElementById('tm-weight').textContent = `${t.weight} نقطة KPI`;
+      document.getElementById('tm-due').textContent = t.due;
+      document.getElementById('tm-desc').textContent = t.desc;
+      document.getElementById('tm-sub').textContent = t.sub;
+      document.getElementById('tm-notes').textContent = t.notes;
+      document.getElementById('tm-files').textContent = t.files;
+
+      // Stepper
+      const steps = ['قيد الانتظار', 'قيد العمل', 'مكتمل', 'مغلقة'];
+      let currentIdx = steps.indexOf(t.status);
+      if (currentIdx === -1) currentIdx = 0;
+
+      document.getElementById('tm-stepper').innerHTML = steps.map((s, idx) => {
+        const active = idx <= currentIdx;
+        const isLast = idx === steps.length - 1;
+        return `
+          <div class="flex items-center ${isLast ? '' : 'flex-1'}">
+            <div class="flex flex-col items-center">
+              <div class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold ${active ? (s === 'مغلقة' ? 'bg-rose-600 text-white' : 'bg-emerald-600 text-white') : 'bg-gray-200 text-gray-500'}">
+                <i class="fa-solid ${s === 'مغلقة' ? 'fa-lock' : (active ? 'fa-check' : 'fa-circle')}"></i>
+              </div>
+              <span class="text-[11px] mt-1 font-bold ${active ? 'text-gray-800' : 'text-gray-400'}">${s}</span>
+            </div>
+            ${isLast ? '' : `<div class="h-1 flex-1 mx-2 rounded ${idx < currentIdx ? 'bg-emerald-500' : 'bg-gray-200'}"></div>`}
+          </div>
+        `;
+      }).join('');
+
+      // Actions
+      const actionsEl = document.getElementById('tm-actions');
+      if (t.status === 'مغلقة') {
+        actionsEl.innerHTML = `<span class="text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-2 rounded-lg"><i class="fa-solid fa-check-double ml-1"></i>معتمدة ومُرحلة للـ HR KPI</span>`;
+      } else {
+        actionsEl.innerHTML = `
+          ${t.status !== 'مكتمل' ? `<button onclick="markTaskStatus(${t.id}, 'مكتمل')" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold">تحويل لـ مكتمل</button>` : ''}
+          <button onclick="approveAndCloseTask(${t.id})" class="px-4 py-2 rounded-lg bg-coral hover:bg-coral-600 text-white text-xs font-bold shadow-sm">
+            <i class="fa-solid fa-lock ml-1"></i> اعتماد وإغلاق (للمدير)
+          </button>
+        `;
+      }
+
+      openModal('modal-task');
+    }
+
+    function markTaskStatus(id, status) {
+      const t = state.tasks.find(x => x.id === id);
+      if (!t) return;
+      t.status = status;
+      showToast(`تم تغيير حالة المهمة #${id} إلى «${status}»`, 'info');
+      openTaskModal(id);
+      renderAll();
+    }
+
+    function approveAndCloseTask(id) {
+      const t = state.tasks.find(x => x.id === id);
+      if (!t) return;
+      t.status = 'مغلقة';
+
+      // Post KPI points to employee
+      if (t.assignee) {
+        const emp = state.employees.find(e => e.name === t.assignee);
+        if (emp) {
+          emp.closedTasks += 1;
+          emp.kpiPoints += t.weight;
+          emp.score = Math.min(100, emp.score + 2);
+        }
+      }
+
+      state.activityFeed.unshift({
+        icon: 'fa-circle-check text-coral',
+        bg: 'bg-coral-50',
+        text: `اعتمد المدير مهمة <strong>#${t.id} ${t.title}</strong> وتم ترحيل <strong>${t.weight} نقطة KPI</strong> تلقائياً إلى الـ HR.`,
+        time: 'الآن'
+      });
+
+      showToast(`تم اعتماد وإغلاق المهمة #${id} وترحيل ${t.weight} نقطة إلى الـ HR KPI!`, 'success');
+      closeModal('modal-task');
+      renderAll();
+    }
+
+    function updateKpiSliders() {
+      const time = +document.getElementById('input-kpi-time').value;
+      const quality = +document.getElementById('input-kpi-quality').value;
+      const subtasks = +document.getElementById('input-kpi-subtasks').value;
+      const total = time + quality + subtasks;
+
+      document.getElementById('val-kpi-time').textContent = time + '%';
+      document.getElementById('val-kpi-quality').textContent = quality + '%';
+      document.getElementById('val-kpi-subtasks').textContent = subtasks + '%';
+
+      const badge = document.getElementById('kpi-total-badge');
+      badge.textContent = `المجموع: ${total}%`;
+      if (total === 100) {
+        badge.className = 'px-3 py-1.5 rounded-full text-sm font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200';
+      } else {
+        badge.className = 'px-3 py-1.5 rounded-full text-sm font-extrabold bg-rose-50 text-rose-700 border border-rose-200';
+      }
+    }
+
+    function saveKpiSettings() {
+      const time = +document.getElementById('input-kpi-time').value;
+      const quality = +document.getElementById('input-kpi-quality').value;
+      const subtasks = +document.getElementById('input-kpi-subtasks').value;
+      if (time + quality + subtasks !== 100) {
+        showToast('يجب أن يكون مجموع الأوزان النسبية 100% قبل الحفظ!', 'error');
+        return;
+      }
+      const period = document.querySelector('input[name="kpi-period"]:checked').value;
+      state.kpiSettings = { time, quality, subtasks, period };
+      document.getElementById('hr-period-label').textContent = `الدورية الحالية: ${period}`;
+      showToast(`تم حفظ إعدادات الـ KPI بنجاح (دورية: ${period})`, 'success');
+    }
+
+    function renderHrTable() {
+      document.getElementById('hr-table-body').innerHTML = state.employees.map(emp => `
+        <tr class="hover:bg-gray-50">
+          <td class="py-3.5 px-4 font-bold text-gray-800">${emp.name}</td>
+          <td class="py-3.5 px-4 text-gray-600">${emp.dept}</td>
+          <td class="py-3.5 px-4 text-center font-bold">${emp.closedTasks}</td>
+          <td class="py-3.5 px-4 text-center"><span class="bg-emerald-50 text-emerald-700 px-2.5 py-1 rounded-lg font-extrabold text-xs">${emp.kpiPoints} نقطة</span></td>
+          <td class="py-3.5 px-4">
+            <div class="flex items-center gap-2">
+              <div class="flex-1 h-2.5 bg-gray-100 rounded-full overflow-hidden">
+                <div class="h-full bg-coral rounded-full" style="width: ${emp.score}%"></div>
+              </div>
+              <span class="font-bold text-xs text-gray-700 w-9">${emp.score}%</span>
+            </div>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function openNewTaskModal() { openModal('modal-new-task'); }
+    function createNewTask() {
+      const title = document.getElementById('nt-title').value.trim();
+      if (!title) return showToast('يرجى إدخال عنوان المهمة', 'warning');
+      const nextId = Math.max(...state.tasks.map(t => t.id)) + 1;
+      state.tasks.unshift({
+        id: nextId,
+        title,
+        status: 'جديد',
+        assignee: document.getElementById('nt-assignee').value,
+        weight: +document.getElementById('nt-weight').value || 10,
+        due: document.getElementById('nt-due').value,
+        sub: '0/0', notes: 0, comments: 0, files: 0, time: '0س',
+        desc: 'مهمة مضافة حديثاً ضمن النموذج التفاعلي لمتابعة فريق أجاردون.'
+      });
+      document.getElementById('nt-title').value = '';
+      closeModal('modal-new-task');
+      showToast(`تم إنشاء المهمة #${nextId} بنجاح`, 'success');
+      renderAll();
+    }
+
+    // =========================================
+    // RENDER: WORKFLOWS
+    // =========================================
+    function switchWorkflowTrack(track) {
+      state.workflowTrack = track;
+      document.getElementById('wf-tab-pesticides').className = track === 'مبيدات'
+        ? 'px-5 py-2.5 rounded-xl text-sm font-bold bg-coral text-white shadow-sm transition flex items-center gap-2'
+        : 'px-5 py-2.5 rounded-xl text-sm font-bold bg-gray-100 text-gray-600 hover:bg-gray-200 transition flex items-center gap-2';
+      document.getElementById('wf-tab-fertilizers').className = track === 'أسمدة'
+        ? 'px-5 py-2.5 rounded-xl text-sm font-bold bg-coral text-white shadow-sm transition flex items-center gap-2'
+        : 'px-5 py-2.5 rounded-xl text-sm font-bold bg-gray-100 text-gray-600 hover:bg-gray-200 transition flex items-center gap-2';
+      renderWorkflows();
+    }
+
+    function renderWorkflows() {
+      const depts = [
+        { name: 'التطوير', color: 'bg-amber-500', icon: 'fa-flask' },
+        { name: 'قسم التسجيل', color: 'bg-rose-600', icon: 'fa-file-signature' },
+        { name: 'الشؤون القانونية', color: 'bg-blue-600', icon: 'fa-scale-balanced' },
+        { name: 'التسجيل في الوزارة', color: 'bg-purple-600', icon: 'fa-building-columns' },
+        { name: 'المتابعات الحكومية', color: 'bg-emerald-600', icon: 'fa-clock-rotate-left' }
+      ];
+      const statuses = ['جديد', 'انتظار', 'قيد العمل', 'مكتملة'];
+
+      document.getElementById('workflow-matrix-body').innerHTML = depts.map(d => {
+        const deptItems = state.workflows.filter(w => w.track === state.workflowTrack && w.dept === d.name);
+        return `
+          <tr>
+            <td class="p-3 border-l border-gray-200 align-middle">
+              <div class="${d.color} text-white px-3 py-2.5 rounded-lg font-bold flex items-center justify-between shadow-sm">
+                <span class="flex items-center gap-2"><i class="fa-solid ${d.icon}"></i>${d.name}</span>
+                <span class="bg-black/20 px-2 py-0.5 rounded text-[11px]">${deptItems.length}</span>
+              </div>
+            </td>
+            ${statuses.map(st => {
+              const items = deptItems.filter(w => w.status === st);
+              return `
+                <td class="p-2.5 border-l border-gray-100 align-top">
+                  ${items.length ? items.map(item => {
+                    const hasPending = item.costs.some(c => c.status === 'بانتظار الصرف من المالية');
+                    return `
+                      <div onclick="openWorkflowModal('${item.id}')" class="mb-2 last:mb-0 p-2.5 rounded-lg border border-gray-200 bg-gray-50 hover:bg-coral-50 hover:border-coral cursor-pointer transition shadow-sm">
+                        <div class="font-bold text-gray-800 leading-snug">${item.title}</div>
+                        <div class="flex items-center justify-between mt-1.5 text-[10px] text-gray-500">
+                          <span>${item.id}</span>
+                          ${hasPending ? '<span class="bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded font-bold">طلب صرف</span>' : ''}
+                        </div>
+                      </div>
+                    `;
+                  }).join('') : `<div class="text-center text-gray-300 py-3 font-bold">0</div>`}
+                </td>
+              `;
+            }).join('')}
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function openWorkflowModal(id) {
+      const wf = state.workflows.find(w => w.id === id);
+      if (!wf) return;
+      state.selectedWorkflowId = id;
+      document.getElementById('wfm-meta').textContent = `${wf.id} • مسار ${wf.track} • ${wf.dept}`;
+      document.getElementById('wfm-title').textContent = wf.title;
+      document.getElementById('wfm-action-select').value = '';
+      document.getElementById('wfm-next-dept').textContent = '-';
+      document.getElementById('wfm-next-status').textContent = '-';
+
+      const totalEgp = wf.costs.reduce((sum, c) => sum + c.egp, 0);
+      document.getElementById('wfm-total-cost').textContent = totalEgp.toLocaleString('en-US');
+
+      const tbody = document.getElementById('wfm-costs-body');
+      tbody.innerHTML = wf.costs.length ? wf.costs.map(c => `
+        <tr>
+          <td class="p-2.5 font-semibold text-gray-800">${c.desc}</td>
+          <td class="p-2.5 font-mono font-bold">${c.amount.toLocaleString('en-US')} ${c.currency}</td>
+          <td class="p-2.5 font-mono text-gray-600">${c.egp.toLocaleString('en-US')} ج.م</td>
+          <td class="p-2.5">
+            ${c.status === 'تم الصرف'
+              ? `<span class="bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded font-bold"><i class="fa-solid fa-check ml-1"></i>تم الصرف (${c.voucherNo})</span>`
+              : `<span class="bg-amber-50 text-amber-700 px-2 py-0.5 rounded font-bold">بانتظار المالية</span>`
+            }
+          </td>
+        </tr>
+      `).join('') : `<tr><td colspan="4" class="p-4 text-center text-gray-400">لا توجد مصروفات مسجلة على هذه العملية بعد.</td></tr>`;
+
+      openModal('modal-workflow');
+    }
+
+    const transitionMap = {
+      approve_samples: { dept: 'الشؤون القانونية', status: 'جديد' },
+      send_legal: { dept: 'الشؤون القانونية', status: 'قيد العمل' },
+      send_ministry: { dept: 'التسجيل في الوزارة', status: 'انتظار' }
+    };
+
+    function previewTransition() {
+      const val = document.getElementById('wfm-action-select').value;
+      const t = transitionMap[val];
+      document.getElementById('wfm-next-dept').textContent = t ? t.dept : '-';
+      document.getElementById('wfm-next-status').textContent = t ? t.status : '-';
+    }
+
+    function executeTransition() {
+      const val = document.getElementById('wfm-action-select').value;
+      const t = transitionMap[val];
+      if (!t) return showToast('يرجى اختيار الإجراء أولاً', 'warning');
+      const wf = state.workflows.find(w => w.id === state.selectedWorkflowId);
+      wf.dept = t.dept;
+      wf.status = t.status;
+      showToast(`تم نقل العملية ${wf.id} تلقائياً إلى قسم «${t.dept}» بحالة «${t.status}»`, 'success');
+      closeModal('modal-workflow');
+      renderAll();
+    }
+
+    function submitPaymentRequestFromWorkflow() {
+      const desc = document.getElementById('req-desc').value.trim();
+      const amount = +document.getElementById('req-amount').value;
+      const currency = document.getElementById('req-currency').value;
+      if (!desc || !amount) return showToast('يرجى إدخال البند والمبلغ', 'warning');
+
+      const wf = state.workflows.find(w => w.id === state.selectedWorkflowId);
+      const egp = Math.round(amount * exchangeRates[currency]);
+      const reqId = 'REQ-' + Math.floor(110 + Math.random() * 880);
+      wf.costs.push({ id: reqId, desc, amount, currency, egp, status: 'بانتظار الصرف من المالية', voucherNo: null });
+
+      document.getElementById('req-desc').value = '';
+      document.getElementById('req-amount').value = '';
+      showToast(`تم رفع طلب الصرف ${reqId} بنجاح وسيظهر في شاشة الخزنة!`, 'success');
+      openWorkflowModal(wf.id);
+      renderAll();
+    }
+
+    // =========================================
+    // RENDER: TREASURY & PAYMENT VOUCHERS
+    // =========================================
+    function renderTreasury() {
+      const rows = [];
+      state.workflows.forEach(wf => {
+        wf.costs.forEach(c => {
+          rows.push({ ...c, wfId: wf.id, wfTitle: wf.title, owner: wf.owner });
+        });
+      });
+      // Pending first
+      rows.sort((a, b) => (a.status === 'تم الصرف' ? 1 : -1));
+
+      document.getElementById('treasury-table-body').innerHTML = rows.map(r => `
+        <tr class="hover:bg-gray-50">
+          <td class="py-3.5 px-4 font-mono font-bold text-xs text-gray-700">
+            ${r.id}
+            ${r.voucherNo ? `<div class="text-emerald-600 font-bold">${r.voucherNo}</div>` : ''}
+          </td>
+          <td class="py-3.5 px-4">
+            <div class="font-bold text-gray-800 text-xs">${r.wfTitle}</div>
+            <div class="text-[11px] text-gray-400">${r.wfId}</div>
+          </td>
+          <td class="py-3.5 px-4 text-xs text-gray-700">${r.desc}</td>
+          <td class="py-3.5 px-4 font-mono font-bold text-xs">${r.amount.toLocaleString('en-US')} ${r.currency}</td>
+          <td class="py-3.5 px-4 font-mono font-bold text-xs text-gray-800">${r.egp.toLocaleString('en-US')} ج.م</td>
+          <td class="py-3.5 px-4 text-xs text-gray-600">${r.owner}</td>
+          <td class="py-3.5 px-4 text-center">
+            ${r.status === 'تم الصرف'
+              ? `<span class="bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-1 rounded-full text-[11px] font-bold">تم الصرف</span>`
+              : `<button onclick="pullRequestToDraft('${r.id}')" class="bg-amber-100 hover:bg-coral hover:text-white text-amber-800 px-2.5 py-1 rounded-full text-[11px] font-bold transition">إنزال للسند</button>`
+            }
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function openPullFromWorkflowsModal() {
+      const pending = getAllPendingRequests();
+      const listEl = document.getElementById('pull-wf-list');
+      listEl.innerHTML = pending.length ? pending.map(p => `
+        <div class="p-3.5 rounded-xl border border-gray-200 hover:border-coral hover:bg-coral-50/40 transition flex items-center justify-between gap-3">
+          <div>
+            <div class="font-bold text-sm text-gray-800">${p.desc}</div>
+            <div class="text-xs text-gray-500 mt-0.5">${p.wfTitle} (${p.wfId}) • ${p.owner}</div>
+            <div class="text-xs font-mono font-bold text-coral mt-1">${p.amount.toLocaleString('en-US')} ${p.currency} (${p.egp.toLocaleString('en-US')} ج.م)</div>
+          </div>
+          <button onclick="pullRequestToDraft('${p.id}')" class="bg-coral hover:bg-coral-600 text-white px-3.5 py-2 rounded-lg text-xs font-bold shrink-0">سحب</button>
+        </div>
+      `).join('') : `<div class="text-center text-gray-400 py-8 text-sm">لا توجد طلبات صرف معلقة من العمليات حالياً.</div>`;
+      openModal('modal-pull-wf');
+    }
+
+    function pullRequestToDraft(reqId) {
+      const pending = getAllPendingRequests();
+      const req = pending.find(p => p.id === reqId);
+      if (!req) return;
+      state.draftVoucherRequestId = reqId;
+      document.getElementById('vd-wf-title').textContent = `${req.wfTitle} (${req.wfId})`;
+      document.getElementById('vd-desc').textContent = req.desc;
+      document.getElementById('vd-amount').textContent = `${req.amount.toLocaleString('en-US')} ${req.currency}`;
+      document.getElementById('vd-egp').textContent = `${req.egp.toLocaleString('en-US')} ج.م`;
+      document.getElementById('voucher-draft-card').classList.remove('hidden');
+      closeModal('modal-pull-wf');
+      showToast(`تم سحب بيانات طلب الصرف ${reqId} إلى مسودة السند`, 'info');
+    }
+
+    function closeVoucherDraft() {
+      state.draftVoucherRequestId = null;
+      document.getElementById('voucher-draft-card').classList.add('hidden');
+    }
+
+    function approvePaymentVoucher() {
+      if (!state.draftVoucherRequestId) return;
+      const voucherNo = 'PV-2026-' + Math.floor(300 + Math.random() * 699);
+      let updatedWf = null;
+      let updatedCost = null;
+
+      state.workflows.forEach(wf => {
+        wf.costs.forEach(c => {
+          if (c.id === state.draftVoucherRequestId) {
+            c.status = 'تم الصرف';
+            c.voucherNo = voucherNo;
+            updatedWf = wf;
+            updatedCost = c;
+          }
+        });
+      });
+
+      if (updatedWf && updatedCost) {
+        state.activityFeed.unshift({
+          icon: 'fa-money-bill-transfer text-emerald-600',
+          bg: 'bg-emerald-50',
+          text: `تم اعتماد سند صرف <strong>${voucherNo}</strong> بقيمة <strong>${updatedCost.egp.toLocaleString('en-US')} ج.م</strong> وتحديث تكلفة عملية «${updatedWf.title}».`,
+          time: 'الآن'
+        });
+      }
+
+      closeVoucherDraft();
+      showToast(`تم اعتماد الصرف وتوليد السند ${voucherNo} وتحديث شاشة العمليات فوراً!`, 'success');
+      renderAll();
+    }
+
+    // =========================================
+    // RENDER: FIELD VISITS (GPS)
+    // =========================================
+    function renderVisits() {
+      const engs = ['م. يوسف إبراهيم', 'م. أحمد علي', 'م. محمد صلاح'];
+      const days = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس'];
+
+      document.getElementById('visits-matrix-body').innerHTML = engs.map(eng => `
+        <tr>
+          <td class="p-3 border-l border-gray-200 font-bold text-gray-800 bg-gray-50/60 align-middle">
+            <div class="flex items-center gap-2">
+              <div class="w-8 h-8 rounded-full bg-coral/15 text-coral flex items-center justify-center text-xs font-extrabold">${eng.split(' ')[1][0]}</div>
+              <span>${eng}</span>
+            </div>
+          </td>
+          ${days.map(day => {
+            const items = state.visits.filter(v => v.eng === eng && v.day === day);
+            return `
+              <td class="p-2 border-l border-gray-100 align-top min-w-[145px]">
+                ${items.length ? items.map(v => `
+                  <div class="p-2.5 rounded-xl border ${v.status === 'مكتمل' ? 'bg-emerald-50/60 border-emerald-200' : (v.status === 'قيد التنفيذ' ? 'bg-blue-50 border-blue-200' : 'bg-white border-gray-200')} space-y-1.5 shadow-sm mb-2 last:mb-0">
+                    <div class="flex items-center justify-between gap-1">
+                      <span class="font-bold text-gray-800 leading-tight">${v.client}</span>
+                    </div>
+                    <div class="text-[10px] text-gray-500">${v.gov} • ${v.time}</div>
+                    <div class="text-[10px] font-semibold text-coral">${v.purpose}</div>
+                    ${v.gps ? `<div class="text-[9px] text-emerald-700 font-mono bg-white/80 px-1.5 py-0.5 rounded border border-emerald-100"><i class="fa-solid fa-location-crosshairs ml-1"></i>${v.gps}</div>` : ''}
+                    ${v.checkIn ? `<div class="text-[9px] text-gray-600">دخول: ${v.checkIn}${v.checkOut ? ` • خروج: ${v.checkOut}` : ''}</div>` : ''}
+                    <div class="pt-1">
+                      ${v.status === 'مخطط'
+                        ? `<button onclick="checkInVisit('${v.id}')" class="w-full bg-blue-600 hover:bg-blue-700 text-white py-1 rounded-lg text-[10px] font-bold transition"><i class="fa-solid fa-location-dot ml-1"></i>بدء الزيارة (Check-in)</button>`
+                        : v.status === 'قيد التنفيذ'
+                        ? `<button onclick="checkOutVisit('${v.id}')" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-1 rounded-lg text-[10px] font-bold transition"><i class="fa-solid fa-flag-checkered ml-1"></i>إنهاء الزيارة (Check-out)</button>`
+                        : `<div class="text-center text-[10px] font-bold text-emerald-700"><i class="fa-solid fa-check-double ml-1"></i>مكتملة (داخل النطاق)</div>`
+                      }
+                    </div>
+                  </div>
+                `).join('') : `<div class="text-center text-gray-300 py-5">-</div>`}
+              </td>
+            `;
+          }).join('')}
+        </tr>
+      `).join('');
+    }
+
+    function checkInVisit(id) {
+      const v = state.visits.find(x => x.id === id);
+      if (!v) return;
+      const now = new Date();
+      v.status = 'قيد التنفيذ';
+      v.checkIn = now.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+      v.gps = `${(30.0 + Math.random() * 0.9).toFixed(4)}, ${(31.1 + Math.random() * 0.9).toFixed(4)}`;
+      showToast(`تم تسجيل حضور ${v.eng} في «${v.client}» داخل النطاق الجغرافي (GPS)!`, 'success');
+      renderAll();
+    }
+
+    function checkOutVisit(id) {
+      const v = state.visits.find(x => x.id === id);
+      if (!v) return;
+      const now = new Date();
+      v.status = 'مكتمل';
+      v.checkOut = now.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+      showToast(`تم إنهاء زيارة «${v.client}» وحساب المدة الفعلية بنجاح`, 'success');
+      renderAll();
+    }
+
+    function openNewVisitModal() { openModal('modal-new-visit'); }
+    function createNewVisit() {
+      const client = document.getElementById('nv-client').value.trim();
+      if (!client) return showToast('يرجى إدخال اسم العميل أو المزرعة', 'warning');
+      state.visits.push({
+        id: 'V-' + Math.floor(10 + Math.random() * 900),
+        eng: document.getElementById('nv-eng').value,
+        day: document.getElementById('nv-day').value,
+        client,
+        gov: document.getElementById('nv-gov').value,
+        time: document.getElementById('nv-time').value,
+        purpose: document.getElementById('nv-purpose').value,
+        status: 'مخطط', gps: null, checkIn: null, checkOut: null
+      });
+      document.getElementById('nv-client').value = '';
+      closeModal('modal-new-visit');
+      showToast('تمت إضافة الزيارة إلى جدول المهندس مباشرةً', 'success');
+      renderAll();
+    }
+
+    // =========================================
+    // RENDER: WHATSAPP QUEUE
+    // =========================================
+    function buildWhatsAppMessage(user) {
+      if (!user.active) {
+        return `📊 *تقرير النشاط اليومي - أجاردون CRM*\n👤 المستخدم: *${user.name}* (${user.dept})\n📅 التاريخ: 23/12/2026\n\nℹ️ *لا يوجد نشاط مسجل لهذا المستخدم اليوم.*`;
+      }
+      const uTasks = state.tasks.filter(t => t.assignee === user.name);
+      const uVisits = state.visits.filter(v => v.eng === user.name);
+      return `📊 *تقرير النشاط اليومي - أجاردون CRM*
+👤 المستخدم: *${user.name}* (${user.dept})
+📅 التاريخ: 23/12/2026
+
+✅ *ملخص المهام:*
+• إجمالي المهام المسندة: ${uTasks.length}
+• مكتملة/مغلقة: ${uTasks.filter(t => t.status === 'مكتمل' || t.status === 'مغلقة').length}
+
+📍 *الزيارات الميدانية (GPS):*
+• إجمالي الزيارات بالخطة: ${uVisits.length}
+• تم تسجيل حضور Check-in: ${uVisits.filter(v => v.checkIn).length}
+
+🔄 *حركات العمليات والـ Workflow:*
+• تم تحديث ومتابعة ملفات مسار المبيدات/الأسمدة وإرسال طلبات الصرف للمالية.
+
+— _رسالة تلقائية مستقلة عبر طابور الإرسال الآمن_`;
+    }
+
+    function renderWhatsApp() {
+      const pending = state.waQueue.filter(q => q.status === 'قيد الانتظار').length;
+      document.getElementById('badge-wa-queue').textContent = pending;
+
+      document.getElementById('wa-queue-body').innerHTML = state.waQueue.map(q => `
+        <tr onclick="selectWaPreview('${q.id}')" class="cursor-pointer transition ${state.selectedWaId === q.id ? 'bg-emerald-50' : 'hover:bg-gray-50'}">
+          <td class="py-3 px-4 font-bold text-gray-800">${q.name}</td>
+          <td class="py-3 px-4 text-xs text-gray-500">${q.dept}</td>
+          <td class="py-3 px-4 text-center">
+            ${q.status === 'تم الإرسال'
+              ? '<span class="bg-emerald-100 text-emerald-700 px-2.5 py-1 rounded-full text-[11px] font-bold"><i class="fa-solid fa-check-double ml-1"></i>تم الإرسال</span>'
+              : q.status === 'جاري الإرسال...'
+              ? '<span class="bg-blue-100 text-blue-700 px-2.5 py-1 rounded-full text-[11px] font-bold"><i class="fa-solid fa-spinner fa-spin ml-1"></i>جاري الإرسال</span>'
+              : '<span class="bg-amber-100 text-amber-700 px-2.5 py-1 rounded-full text-[11px] font-bold">قيد الانتظار</span>'
+            }
+          </td>
+          <td class="py-3 px-4 text-center text-xs font-mono text-gray-500">${q.sentAt}</td>
+        </tr>
+      `).join('');
+
+      const sel = state.waQueue.find(q => q.id === state.selectedWaId) || state.waQueue[0];
+      document.getElementById('wa-preview-text').textContent = buildWhatsAppMessage(sel);
+    }
+
+    function selectWaPreview(id) {
+      state.selectedWaId = id;
+      renderWhatsApp();
+    }
+
+    function runWhatsAppQueue() {
+      const btn = document.getElementById('btn-run-queue');
+      const includeInactive = document.getElementById('wa-include-inactive').checked;
+      const delay = +document.getElementById('wa-throttle').value;
+
+      btn.disabled = true;
+      btn.classList.add('opacity-60');
+
+      const targets = state.waQueue.filter(q => includeInactive || q.active);
+      // Reset for fresh simulation if all already sent
+      if (targets.every(t => t.status === 'تم الإرسال')) {
+        targets.forEach(t => { t.status = 'قيد الانتظار'; t.sentAt = '-'; });
+      }
+      renderWhatsApp();
+
+      let idx = 0;
+      function sendNext() {
+        if (idx >= targets.length) {
+          btn.disabled = false;
+          btn.classList.remove('opacity-60');
+          showToast('اكتمل إرسال جميع رسائل الطابور اليومي لصاحب المنشأة بنجاح!', 'success');
+          return;
+        }
+        const item = targets[idx];
+        item.status = 'جاري الإرسال...';
+        state.selectedWaId = item.id;
+        renderWhatsApp();
+
+        setTimeout(() => {
+          item.status = 'تم الإرسال';
+          item.sentAt = new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+          renderWhatsApp();
+          showToast(`تم إرسال تقرير ${item.name} عبر واتساب`, 'info');
+          idx++;
+          sendNext();
+        }, Math.min(delay, 1800));
+      }
+      sendNext();
+    }
+
+    // =========================================
+    // INITIALIZE
+    // =========================================
+    function renderAll() {
+      renderDashboard();
+      renderTasks();
+      renderHrTable();
+      renderWorkflows();
+      renderTreasury();
+      renderVisits();
+      renderWhatsApp();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      renderAll();
+    });
+  </script>
+</body>
+</html>
